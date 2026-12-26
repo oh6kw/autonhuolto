@@ -4,63 +4,91 @@ Koodivarasto: <https://github.com/oh6kw/autonhuolto>
 
 Kevyt, itse ajettava **huoltokirja- ja pienkorjaamo-ohjelma** autoille. Sopii harrastajalle, perheen autoille ja pienelle korjaamolle, joka haluaa pitää huoltohistorian, varaosat, asiakkaat ja laskut yhdessä paikassa ilman raskasta järjestelmää.
 
-*English summary: Autonhuolto is a lightweight, self-hosted car maintenance log and small-workshop tool (PHP 8.2+, SQLite, no external dependencies). Works in any browser on phone, tablet and desktop, so a mechanic can log a service and take photos on the spot. The user interface is in Finnish. Licensed under AGPL v3.*
+**Asiakkaalle selkeä paperi:** huoltotilanne ennusteineen ja huoltosivu kuvineen syntyvät värillisenä PDF:nä, jonka voi ladata, tulostaa tai lähettää sähköpostilla suoraan ohjelmasta. Huoltotilanne näyttää, milloin mikäkin on tehty viimeksi ja mitä on seuraavaksi tulossa.
 
-*Svensk sammanfattning: Autonhuolto är ett lättviktigt servicehäfte och verktyg för små verkstäder och bilentusiaster som du kör själv (PHP 8.2+, SQLite, inga externa bibliotek). Du för servicehistorik, reservdelar, kunder och fakturor på ett ställe, och programmet fungerar i vilken webbläsare som helst på mobil, surfplatta och dator. Gränssnittet finns på **svenska och finska**: språket väljs vid installationen och kan ändras i Inställningar, och varje användare kan välja eget språk. Flera profiler (t.ex. Profil A / B) kan ha egna fakturauppgifter, logotyp och e-postinställningar på samma bildatabas. Licens: AGPL v3.*
+*English summary: Autonhuolto is a lightweight, self-hosted car maintenance log and small-workshop tool (PHP 8.2+, SQLite, no external dependencies). Works in any browser on phone, tablet and desktop, so a mechanic can log a service and take photos on the spot. Maintenance status reports and service sheets come out as colour PDFs, which can be downloaded or e-mailed to the customer. The user interface is in Finnish and Swedish. Licensed under AGPL v3.*
+
+*Svensk sammanfattning: Autonhuolto är ett lättviktigt servicehäfte och verktyg för små verkstäder och bilentusiaster som du kör själv (PHP 8.2+, SQLite, inga externa bibliotek). Du för servicehistorik, reservdelar, kunder och fakturor på ett ställe, skickar serviceläget och servicebladet till kunden som PDF i färg, och programmet fungerar i vilken webbläsare som helst på mobil, surfplatta och dator. Gränssnittet finns på **svenska och finska**: språket väljs vid installationen och kan ändras i Inställningar, och varje användare kan välja eget språk. Flera profiler (t.ex. Profil A / B) kan ha egna fakturauppgifter, logotyp och e-postinställningar på samma bildatabas. Licens: AGPL v3.*
 
 ## Toimii puhelimella ja tietokoneella
 
 Käyttöliittymä mukautuu automaattisesti näytön kokoon, joten samaa ohjelmaa voi käyttää kännykällä, tabletilla ja tietokoneella ilman erillistä sovellusta (riittää selain). Mekaanikko voi kirjata huollon heti työn ohessa puhelimella: rastittaa tehdyt työt, ottaa kuvat suoraan puhelimen kameralla tai valita ne galleriasta, käynnistää työajastimen ja tarkistaa varaston saldon. Toimisto- ja laskutustyöt (laskut, tulosteet, Excel-viennit, asetukset) sujuvat luontevimmin tietokoneella.
 
+## Ominaisuudet
+
+**Huoltokirja**
 
 - Autot, mittarilukemahistoria ja ajomääräarvio
 - Kohdekohtaiset huoltovälit, huoltotilanne ja erääntymisennusteet
-- Huoltohistoria kuvineen (kuvat suoraan puhelimen kameralla), mekaanikot ja työajastin
-- Mobiilikäyttöinen: kirjaus onnistuu työn ohessa puhelimella
-- Varaosamuistio, moniautosopivuus ja varasto saldoineen sekä varastotapahtumat
+- Pääsivun Ajankohtaiset huollot: myöhässä olevat ja pian erääntyvät huollot ja katsastukset autoittain
+- Huoltohistoria kuvineen, mekaanikot ja työajastin
+- Mittarilukeman pikapäivitys ja pikakirjaus paperikuiteille
+
+**Asiakkaalle**
+
+- Huoltotilanne ja ennuste PDF:nä, halutessa tiivis huoltohistoria mukana
+- Huoltosivu PDF:nä: tehdyt työt, osat, työaika, huomautukset ja huoltokuvat (ilman hintoja)
+- Molempien lataus tai lähetys sähköpostilla suoraan ohjelmasta
+- Värilliset tulosteet: huoltotilanne, huoltopaperi sekä tarkka ja tiivis huoltohistoria
+
+**Pienkorjaamolle**
+
 - Asiakkaat ja auton omistushistoria
-- Laskut (tilisiirtolomake ja pankkiviivakoodi, myös Vipps-maksutiedot; ent. MobilePay), luonnoksen muokkaus, PDF-lasku, lähetys sähköpostilla PDF-liitteenä (oma SMTP tai palvelimen posti), tulosteet ja Excel-viennit
-- Huoltosivun ja huoltotilanteen lähetys sähköpostilla asiakkaalle PDF-liitteenä (myös huoltokuvat, ilman hintoja) sekä PDF-lataus
-- Pääsivun Ajankohtaiset huollot -kortti (myöhässä olevat ja pian erääntyvät huollot kaikista autoista, katsastus mukaan lukien), mittarilukeman pikapäivitys ja pikakirjaus paperikuiteille
-- Kulut-yhteenveto (€/vuosi, €/km) ja värikäs, tulostusvalmis Excel-vienti yhteenvetoineen
-- Yleishaku, favicon yrityksen logosta ja muistutus varmuuskopiosta
-- Profiilit (esim. Profiili A / B): jokaisella oma yritysnimi, logo, laskutus- ja sähköpostiasetukset; sama autokanta, yhteinen laskunumerosarja, valinta Asetuksissa
-- Kelluva Tallenna-palkki ja varoitus tallentamattomista muutoksista kaikissa pitkissä lomakkeissa
+- Laskut: tilisiirtolomake ja pankkiviivakoodi, Vipps-maksutiedot (ent. MobilePay), PDF-lasku ja lähetys sähköpostilla
+- Varaosamuistio, moniautosopivuus, varastosaldot ja varastotapahtumat
+- Profiilit (esim. Profiili A / B): omat yritystiedot, logo sekä laskutus- ja sähköpostiasetukset samalle autokannalle
+- Verottomat tai verolliset hinnat
+
+**Ylläpito**
+
+- Suomi ja ruotsi (svenska), kieli valittavissa käyttäjäkohtaisesti
 - Käyttäjät ja roolit (ylläpitäjä, tallentaja, katselija), tapahtumaloki
-- Verottomat tai verolliset hinnat valittavissa, ALV-muunnos varastossa
-- Suomi ja ruotsi (svenska): kieli valitaan asennuksessa, oletuskieli Asetuksissa ja halutessa käyttäjäkohtaisesti Oma tili -sivulla
-- Tietojen tarkistus, SQLite-, kevyt ZIP-, kuvat-ZIP- ja täysi ZIP-varmuuskopio sekä palautus selaimesta
+- Yleishaku ja värikäs Excel-vienti yhteenvetoineen
+- SQLite-, kevyt ZIP-, kuvat-ZIP- ja täysi ZIP-varmuuskopio, palautus selaimesta ja muistutus varmuuskopiosta
+- Tietojen tarkistus
 - Ei ulkoisia kirjastoja: yksi PHP-sovellus ja yksi SQLite-tiedosto
 
 ## Kuvakaappauksia
 
-Kuvissa on keksittyä esimerkkitietoa (kuvitteellinen korjaamo, autot ja asiakkaat).
+Kuvissa on keksittyä esimerkkitietoa (kuvitteellinen korjaamo, autot ja asiakkaat). Huoltokuvat ovat piirroksia.
 
-![Etusivu: autolista](docs/screenshots/etusivu.png)
+### Asiakkaalle lähtevät PDF:t
 
-![Huoltotilanne ja ennuste: ennakkovaroitus lähestyvistä huolloista](docs/screenshots/huoltotilanne.png)
+**Huoltotilanne ja ennuste**
 
-![Auton sivu: välilehdet (yleiskatsaus, kirjaa huolto, huoltohistoria, ohjelma, varaosat, asiakas), mittarilukema ja vuosikulut](docs/screenshots/auto.png)
+![Huoltotilanne ja ennuste värillisenä PDF:nä](docs/screenshots/huoltotilanne-tuloste.png)
 
-![Huoltohistoria: huoltosivun tulostus ja lähetys sähköpostilla asiakkaalle](docs/screenshots/huoltohistoria.png)
+**Huoltosivu kuvineen**
 
-![Huoltotilanne ja ennuste tulostettuna / PDF-muodossa](docs/screenshots/huoltotilanne-tuloste.png)
+![Huoltosivu PDF:nä: tehdyt työt ja huoltokuvat](docs/screenshots/pdf-huoltosivu.png)
 
-![Huoltoa kirjatessa ohjelma ehdottaa osan ottamista varastosta ja näyttää saldon](docs/screenshots/huoltolomake.png)
+![Huoltotilanteen lähetys sähköpostilla, valintana mukaan tiivis huoltohistoria](docs/screenshots/sahkoposti.png)
+
+### Ohjelma
+
+![Etusivu: ajankohtaiset huollot ja autot](docs/screenshots/etusivu.png)
+
+![Auton sivu: välilehdet, mittarilukema ja huoltotilanne](docs/screenshots/auto.png)
+
+![Huoltotilanne ja ennuste ruudulla](docs/screenshots/huoltotilanne.png)
+
+![Huoltohistoria: työt, työaika ja kuvat](docs/screenshots/huoltohistoria.png)
+
+![Huollon kirjaaminen](docs/screenshots/huoltolomake.png)
 
 ![Varaosavarasto: saldot, hyllypaikat ja varoitusrajat](docs/screenshots/varasto.png)
 
 ![Lasku](docs/screenshots/lasku.png)
 
-![Lasku tulostettuna / PDF-muodossa](docs/screenshots/lasku-pdf.png)
+![Lasku PDF-muodossa](docs/screenshots/lasku-pdf.png)
 
 ### Mobiilinäkymä
 
-![Mobiilinäkymä: huoltotilanne, huoltolomake ja kuvien lisäys + työajastin](docs/screenshots/mobiili.png)
+![Puhelimella: ajankohtaiset huollot, huoltotilanne ja huoltohistoria](docs/screenshots/mobiili.png)
 
 ## Vaatimukset
 
-PHP 8.2 tai uudempi, laajennukset `pdo_sqlite` ja `mbstring` (suositeltu myös `zip` ja `gd`) sekä Apache tai Nginx. HTTPS on vahvasti suositeltu.
+PHP 8.2 tai uudempi, laajennukset `pdo_sqlite` ja `mbstring` (suositeltu myös `zip` ja `gd`; `gd` pienentää kuvat PDF-liitteisiin) sekä Apache tai Nginx. HTTPS on vahvasti suositeltu.
 
 ## Pika-aloitus
 
