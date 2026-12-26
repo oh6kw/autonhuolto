@@ -324,9 +324,16 @@ return [
 'car.tabs_aria'=>"Bilsidans vyer",
 /* --- 1.2.7 --- */
 'car.service_mail_summary'=>"Skicka servicesidan med e-post",
-'car.service_mail_note'=>"Servicesidan (utfört arbete, delar, intervall, arbetstid och anmärkningar) läggs till efter meddelandet. Priser och egna kostnader skickas inte. Servicebilderna kan bifogas i meddelandet.",
+'car.service_mail_note'=>"Servicebladet bifogas e-postmeddelandet som PDF-fil (utförda arbeten, delar, bytesintervall, arbetstid, anteckningar och vid behov servicebilder). Priser och egna kostnader skickas inte.",
 'car.service_mail_confirm'=>"Ska servicesidan skickas med e-post?",
 'car.service_mail_send'=>"Skicka servicesidan",
 /* --- 1.2.8 --- */
-'car.service_mail_photos'=>"Bifoga servicebilderna i meddelandet ({n} st)",
+'car.service_mail_photos'=>"Bifoga servicebilderna i PDF-filen ({n} st)",
+'car.status_mail_summary'=>"Skicka serviceläget per e-post",
+'car.status_mail_history'=>"Ta med en kompakt servicehistorik",
+'car.status_mail_note'=>"En PDF bifogas: serviceläget och prognosen enligt nuvarande uppgifter.",
+'car.status_mail_confirm'=>"Skicka serviceläget per e-post?",
+'car.status_mail_send'=>"Skicka serviceläget",
+'car.pdf_download'=>"Ladda ner PDF",
+'car.pdf_download_history'=>"PDF + historik",
 ];

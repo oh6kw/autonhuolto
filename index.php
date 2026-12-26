@@ -6,7 +6,7 @@ const AUTOHUOLTO = true;
 
 /**
  * AUTONHUOLTO – kevyt korjaamojärjestelmä
- * PHP 8.2+ / PDO_SQLITE · tietokannan skeema 15 (ohjelmaversio: vakio APP_VERSION alempana, muutokset: CHANGELOG.md)
+ * PHP 8.2+ / PDO_SQLITE · tietokannan skeema 17 (ohjelmaversio: vakio APP_VERSION alempana, muutokset: CHANGELOG.md)
  *
  * Autonhuolto – vapaa ohjelmisto, lisenssi GNU AGPL v3 (tiedosto LICENSE).
  * Copyright (C) 2026 Jarno Jaskari
@@ -56,10 +56,10 @@ date_default_timezone_set('Europe/Helsinki');
 const DEFAULT_APP_NAME      = 'Autonhuolto';
 const DEFAULT_HOME_TITLE    = 'Huoltokirja';
 const DEFAULT_HOME_SUBTITLE = 'Pidä omat, perheen ja tuttujen autot samassa huoltohistoriassa.';
-const APP_VERSION           = '1.2.13';
+const APP_VERSION           = '1.4.0';
 /* AGPL v3 §13: verkossa ajettavan ohjelman käyttäjille on tarjottava lähdekoodi. Aseta tähän julkisen koodivaraston osoite (esim. 'https://github.com/KÄYTTÄJÄ/autonhuolto'); tyhjänä linkkiä ei näytetä. */
 const APP_SOURCE_URL        = 'https://github.com/oh6kw/autonhuolto';
-const SCHEMA_VERSION   = 16;
+const SCHEMA_VERSION   = 17;
 /* Tietokanta on aina autohuolto.sqlite3 sovelluskansiossa. Ympäristömuuttuja AUTOHUOLTO_DB_PATH voi osoittaa sen muualle (esim. web-juuren ulkopuolelle). */
 if(trim((string)getenv('AUTOHUOLTO_DB_PATH'))!=='')define('DB_FILE',(string)getenv('AUTOHUOLTO_DB_PATH'));
 else define('DB_FILE',__DIR__.'/autohuolto.sqlite3');
@@ -74,13 +74,16 @@ require __DIR__ . '/app/helpers.php';
 require __DIR__ . '/app/db.php';
 require __DIR__ . '/app/migrate.php';
 require __DIR__ . '/app/auth.php';
+require __DIR__ . '/app/xlsx.php';
 require __DIR__ . '/app/exports.php';
 require __DIR__ . '/app/cars.php';
 require __DIR__ . '/app/maintenance.php';
+require __DIR__ . '/app/due.php';
 require __DIR__ . '/app/invoices.php';
 require __DIR__ . '/app/search.php';
 require __DIR__ . '/app/mail.php';
 require __DIR__ . '/app/pdf.php';
+require __DIR__ . '/app/reportpdf.php';
 require __DIR__ . '/app/inventory.php';
 require __DIR__ . '/app/customers.php';
 require __DIR__ . '/app/images.php';

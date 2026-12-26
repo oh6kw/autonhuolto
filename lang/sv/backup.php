@@ -81,4 +81,7 @@ return [
 /* --- nedladdning (GET) --- */
 'backup.err_unknown_type'=>'Okänd typ av säkerhetskopia.',
 'backup.failed'=>'Säkerhetskopieringen misslyckades: {message}',
+    'backup.err_missing_image_light'=>'Bildlänken {path} i databasen finns varken i säkerhetskopian eller på servern. Återställ först bild-ZIP:en (Endast bilder) eller ta en fullständig ZIP med bilder.',
+    'backup.err_images_zip_foreign'=>'Bild-ZIP:en innehåller en fil som inte hör till bildmappen: {name}.',
+    'backup.images_restored'=>'Bilderna återställdes: {n} filer. Databasen och programmet ändrades inte.',
 ];

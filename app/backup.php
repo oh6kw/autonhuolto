@@ -18,6 +18,8 @@ function backupRuntimeExcluded(string $relative): bool {
     $relative=ltrim(str_replace('\\','/',$relative),'/');$base=basename($relative);$dbName=basename(DB_FILE);
     /* Juuren .htaccess on palvelinkohtainen (ei kuulu varmuuskopioon eikä palautukseen); kansioiden omat .htaccess-tiedostot (esim. kuvat/) säilyvät. */
     if($relative==='.htaccess')return true;
+    /* Juuressa lojuvat ZIP-tiedostot (vanhat julkaisupaketit, käsin tehdyt kopiot) eivät kuulu ohjelmaan; ne paisuttaisivat varmuuskopiota. */
+    if(!str_contains($relative,'/')&&preg_match('/\.zip$/i',$relative))return true;
     if(in_array($base,[$dbName,BACKUP_DB_NAME,$dbName.'-wal',$dbName.'-shm',BACKUP_DB_NAME.'-wal',BACKUP_DB_NAME.'-shm','backup-manifest.json','.autohuolto-access-7f3c91.lock','.autohuolto-setup-7f3c91.php'],true))return true;
     foreach(explode('/',$relative) as $part)if(preg_match('/^\.(?:pre-restore|pre-migration|restore-stage|restore-old|restore-incoming|restore-tmp|failed-kuvat|pre-users|autohuolto-backup-tmp)-/',$part))return true;
     if(preg_match('/^autohuolto-(?:taysi-)?backup-.*\.(?:zip|sqlite3)$/i',$base)||preg_match('/^index\.php\.backup-/i',$base))return true;
@@ -90,7 +92,7 @@ function backupTempDir(): string {
     if(!@mkdir($dir,0700,true))throw new RuntimeException(t('backup.err_prepare'));
     return $dir;
 }
-function validateRestoreDatabase(string $file,?string $images=null): void {
+function validateRestoreDatabase(string $file,?string $images=null,?string $serverImages=null): void {
     if(!sqliteLooksValid($file))throw new RuntimeException(t('backup.err_not_sqlite'));
     $check=new PDO('sqlite:'.$file,null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $check->exec('PRAGMA query_only=ON');
@@ -101,6 +103,7 @@ function validateRestoreDatabase(string $file,?string $images=null): void {
     $schemaVersion=(int)$check->query("SELECT setting_value FROM app_settings WHERE setting_key='schema_version'")->fetchColumn();
     $addedLater=$schemaVersion<14?['invoices'=>['reference','note','emailed_at','emailed_to']]:[];
     $tablesAddedLater=[];
+    if($schemaVersion<17)$addedLater['cars']=array_merge($addedLater['cars']??[],['inspection_due']); /* katsastuksen määräpäivä tuli skeemassa 17 */
     if($schemaVersion<16){$addedLater['invoices']=array_merge($addedLater['invoices']??[],['profile_id']);$tablesAddedLater=['profiles','profile_settings'];} /* profiilit tulivat skeemassa 16; ne luodaan päivityksessä */
     $tables=$check->query("SELECT name FROM sqlite_master WHERE type='table'")->fetchAll(PDO::FETCH_COLUMN);
     foreach(currentDatabaseDefinition() as $table=>$definition){
@@ -117,17 +120,21 @@ function validateRestoreDatabase(string $file,?string $images=null): void {
     if($images!==null){
         $profileLogos=in_array('profile_settings',$tables,true)?" UNION SELECT setting_value FROM profile_settings WHERE setting_key='logo_path'":'';
         $paths=$check->query("SELECT file_path FROM service_photos UNION SELECT setting_value FROM app_settings WHERE setting_key='logo_path'".$profileLogos." UNION SELECT seller_logo_path FROM invoices WHERE seller_logo_path<>''")->fetchAll(PDO::FETCH_COLUMN);
-        foreach($paths as $path){$path=trim((string)$path);if($path==='')continue;if(!preg_match('~^kuvat/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(?:jpe?g|png|webp)$~i',$path)||str_contains($path,'..')||!is_file($images.'/'.substr($path,6)))throw new RuntimeException(t('backup.err_missing_image',['path'=>$path]));}
+        foreach($paths as $path){$path=trim((string)$path);if($path==='')continue;if(!preg_match('~^kuvat/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\\.(?:jpe?g|png|webp)$~i',$path)||str_contains($path,'..')||!is_file($images.'/'.substr($path,6))){
+            /* Kevyt varmuuskopio ei sisällä kuvia: linkki kelpaa, jos kuva on jo palvelimella. */
+            if($serverImages!==null&&preg_match('~^kuvat/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_.-]+\.(?:jpe?g|png|webp)$~i',$path)&&!str_contains($path,'..')&&is_file($serverImages.'/'.substr($path,6)))continue;
+            throw new RuntimeException(t($serverImages!==null?'backup.err_missing_image_light':'backup.err_missing_image',['path'=>$path]));}}
     }
 }
 
-function backupCreateFullZip(string $snapshot,string $download): void {
+function backupCreateFullZip(string $snapshot,string $download,bool $withImages=true): void {
     if(!class_exists('ZipArchive'))throw new RuntimeException(t('backup.err_zip_ext_backup'));
     if(!is_file($snapshot))throw new RuntimeException(t('backup.err_snapshot_missing'));
 
     // Tee ensin lista tiedostoista, jotta backupin oma ZIP tai keskeneräinen temp-tiedosto
     // ei päädy vahingossa mukaan sovelluspuuhun.
     $tree=backupApplicationTreeEntries(__DIR__.'/..');
+    if(!$withImages)$tree['files']=array_values(array_filter($tree['files'],fn($f)=>!backupPathInKuvat((string)$f['path']))); /* kevyt varmuuskopio: kuvat omaan ZIPiinsä */
     $zip=new ZipArchive();
     $open=$zip->open($download,ZipArchive::CREATE|ZipArchive::OVERWRITE);
     if($open!==true)throw new RuntimeException(t('backup.err_zip_create',['code'=>(string)$open]));
@@ -135,7 +142,7 @@ function backupCreateFullZip(string $snapshot,string $download): void {
     try {
         if(!$zip->addFile($snapshot,BACKUP_DB_NAME))throw new RuntimeException(t('backup.err_zip_add_db'));
         /* Manifesti: palautus tarkistaa sen avulla, että tietokanta ja jokainen tiedosto ovat ehjiä ja täsmäävät varmuuskopion ottohetkeen. */
-        $manifest=['format'=>'autohuolto-full-backup','format_version'=>4,'created_at'=>date('c'),'app_version'=>APP_VERSION,'schema_version'=>SCHEMA_VERSION,
+        $manifest=['format'=>'autohuolto-full-backup','format_version'=>4,'created_at'=>date('c'),'app_version'=>APP_VERSION,'schema_version'=>SCHEMA_VERSION,'images'=>$withImages?'included':'excluded',
             'database'=>['path'=>BACKUP_DB_NAME,'size'=>(int)filesize($snapshot),'sha256'=>(string)hash_file('sha256',$snapshot)],
             'files'=>array_map(fn($f)=>['path'=>$f['path'],'size'=>$f['size'],'sha256'=>$f['sha256']],$tree['files'])];
         if(!$zip->addFromString('backup-manifest.json',json_encode($manifest,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)))throw new RuntimeException(t('backup.err_zip_add_file',['path'=>'backup-manifest.json']));
@@ -150,6 +157,62 @@ function backupCreateFullZip(string $snapshot,string $download): void {
         @unlink($download);
         throw $e;
     }
+}
+/** Pelkät kuvat ZIPiksi (kevyen varmuuskopion pari). Sisältää images-manifest.json:n tarkistussummineen. */
+function backupCreateImagesZip(string $download): void {
+    if(!class_exists('ZipArchive'))throw new RuntimeException(t('backup.err_zip_ext_backup'));
+    $tree=backupApplicationTreeEntries(__DIR__.'/..');
+    $files=array_values(array_filter($tree['files'],fn($f)=>backupPathInKuvat((string)$f['path'])&&backupRestoreManaged((string)$f['path'])));
+    $zip=new ZipArchive();$open=$zip->open($download,ZipArchive::CREATE|ZipArchive::OVERWRITE);
+    if($open!==true)throw new RuntimeException(t('backup.err_zip_create',['code'=>(string)$open]));
+    try{
+        $manifest=['format'=>'autohuolto-images-backup','format_version'=>1,'created_at'=>date('c'),'app_version'=>APP_VERSION,'files'=>array_map(fn($f)=>['path'=>$f['path'],'size'=>$f['size'],'sha256'=>$f['sha256']],$files)];
+        if(!$zip->addFromString('images-manifest.json',json_encode($manifest,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)))throw new RuntimeException(t('backup.err_zip_add_file',['path'=>'images-manifest.json']));
+        foreach($files as $entry){$full=__DIR__.'/../'.$entry['path'];if(!is_file($full))throw new RuntimeException(t('backup.err_file_vanished',['path'=>$entry['path']]));if(!$zip->addFile($full,$entry['path']))throw new RuntimeException(t('backup.err_zip_add_file',['path'=>$entry['path']]));}
+        if(!$zip->close())throw new RuntimeException(t('backup.err_zip_finalize'));
+    }catch(Throwable $e){try{$zip->close();}catch(Throwable){}@unlink($download);throw $e;}
+}
+/** Onko ladattu ZIP kuvapaketti (images-manifest.json)? */
+function backupIsImagesZip(string $upload): bool {
+    if(!class_exists('ZipArchive')||!str_starts_with((string)file_get_contents($upload,false,null,0,4),'PK'))return false;
+    $zip=new ZipArchive();if($zip->open($upload)!==true)return false;$ok=$zip->locateName('images-manifest.json')!==false;$zip->close();return $ok;
+}
+/** Palauttaa kuvapaketin: lisää/korvaa vain kuvatiedostot kuvat/-kansioon, ei poista mitään eikä koske tietokantaan tai ohjelmaan. */
+function backupRestoreImages(string $upload): string {
+    $stage=__DIR__.'/.restore-stage-'.bin2hex(random_bytes(8));if(!mkdir($stage,0700))throw new RuntimeException(t('backup.err_stage_create'));
+    try{
+        $zip=new ZipArchive();if($zip->open($upload,ZipArchive::CHECKCONS)!==true)throw new RuntimeException(t('backup.err_zip_open'));
+        $manifest=null;$total=0;
+        try{
+            if($zip->numFiles>50000)throw new RuntimeException(t('backup.err_zip_too_many'));
+            for($i=0;$i<$zip->numFiles;$i++){
+                $st=$zip->statIndex($i);if(!$st)throw new RuntimeException(t('backup.err_zip_index'));
+                $name=str_replace('\\','/',(string)$st['name']);$size=(int)$st['size'];$total+=$size;
+                if($total>2*1024*1024*1024||$size>1024*1024*1024)throw new RuntimeException(t('backup.err_zip_too_big'));
+                if(!backupRelativeSafe(rtrim($name,'/')))throw new RuntimeException(t('backup.err_zip_bad_path'));
+                if(str_ends_with($name,'/'))continue;
+                if($name!=='images-manifest.json'&&(!backupPathInKuvat($name)||!backupRestoreManaged($name)))throw new RuntimeException(t('backup.err_images_zip_foreign',['name'=>$name]));
+                $target=$stage.'/'.$name;if(!is_dir(dirname($target))&&!mkdir(dirname($target),0770,true))throw new RuntimeException(t('backup.err_restore_dir_prepare'));
+                $in=$zip->getStream($name);$out=@fopen($target,'xb');if(!$in||!$out){if(is_resource($in))fclose($in);if(is_resource($out))fclose($out);throw new RuntimeException(t('backup.err_zip_extract',['name'=>$name]));}
+                try{$copied=stream_copy_to_stream($in,$out);$flushed=fflush($out);}finally{fclose($in);fclose($out);}
+                if($copied!==$size||!$flushed)throw new RuntimeException(t('backup.err_zip_content',['name'=>$name]));
+                if($name==='images-manifest.json')$manifest=json_decode((string)file_get_contents($target),true,512,JSON_THROW_ON_ERROR);
+            }
+        }finally{$zip->close();}
+        if(!is_array($manifest)||($manifest['format']??'')!=='autohuolto-images-backup'||(int)($manifest['format_version']??0)!==1)throw new RuntimeException(t('backup.err_manifest_unknown'));
+        $list=(array)($manifest['files']??[]);
+        foreach($list as $e){$path=(string)($e['path']??'');$full=$stage.'/'.$path;if(!backupRelativeSafe($path)||!backupPathInKuvat($path)||!is_file($full)||!hash_equals((string)($e['sha256']??''),(string)hash_file('sha256',$full)))throw new RuntimeException(t('backup.err_manifest_file',['path'=>$path]));}
+        $root=__DIR__.'/..';$n=0;
+        foreach($list as $e){
+            $path=(string)$e['path'];$dst=$root.'/'.$path;
+            if(!is_dir(dirname($dst))&&!mkdir(dirname($dst),0770,true))throw new RuntimeException(t('backup.err_app_restore_dir_create',['path'=>dirname($path)]));
+            $mode=is_file($dst)?((int)@fileperms($dst)&0777):backupDefaultMode($path,false);$tmp=$dst.'.restore-tmp-'.bin2hex(random_bytes(4));
+            if(!copy($stage.'/'.$path,$tmp)){@unlink($tmp);throw new RuntimeException(t('backup.err_app_restore_file',['path'=>$path]));}
+            @chmod($tmp,$mode);if(!rename($tmp,$dst)){@unlink($tmp);throw new RuntimeException(t('backup.err_app_restore_move',['path'=>$path]));}
+            $n++;
+        }
+        return t('backup.images_restored',['n'=>$n]);
+    }finally{backupRemoveTree($stage);}
 }
 function backupExtractZip(string $upload,string $stage): array {
     if(!class_exists('ZipArchive'))throw new RuntimeException(t('backup.err_zip_ext_restore'));
@@ -178,11 +241,20 @@ function backupExtractZip(string $upload,string $stage): array {
         return ['db'=>$stage.'/'.BACKUP_DB_NAME,'application_root'=>$stage,'full_application'=>$hasIndex,'manifest'=>$manifest];
     }finally{$zip->close();}
 }
-function backupValidateManifest(array $manifest,string $root,string $db): void {
+/** Tarkistaa manifestin. Palauttaa true, jos zipistä puuttuvat vain kuvat (kuvat/-tiedostot poistettu käsin tai kevyt varmuuskopio): silloin kuvalinkit tarkistetaan palvelimen kuvia vasten. */
+function backupValidateManifest(array $manifest,string $root,string $db): bool {
     if(($manifest['format']??'')!=='autohuolto-full-backup'||(int)($manifest['format_version']??0)!==4)throw new RuntimeException(t('backup.err_manifest_unknown'));
-    if(!in_array((int)($manifest['schema_version']??0),[12,13,14,15,SCHEMA_VERSION],true))throw new RuntimeException(t('backup.err_schema_version'));
+    if(!in_array((int)($manifest['schema_version']??0),[12,13,14,15,16,SCHEMA_VERSION],true))throw new RuntimeException(t('backup.err_schema_version'));
     $dbh=(string)($manifest['database']['sha256']??'');if($dbh===''||!hash_equals($dbh,(string)hash_file('sha256',$db)))throw new RuntimeException(t('backup.err_manifest_db'));
-    foreach((array)($manifest['files']??[]) as $entry){$path=(string)($entry['path']??'');$full=$root.'/'.$path;if(!backupRelativeSafe($path)||!is_file($full)||!hash_equals((string)($entry['sha256']??''),(string)hash_file('sha256',$full)))throw new RuntimeException(t('backup.err_manifest_file',['path'=>$path]));}
+    $imagesMissing=false;
+    foreach((array)($manifest['files']??[]) as $entry){
+        $path=(string)($entry['path']??'');if(!backupRelativeSafe($path))throw new RuntimeException(t('backup.err_manifest_file',['path'=>$path]));
+        if(backupRuntimeExcluded($path))continue; /* esim. juureen jääneet julkaisu-ZIPit: niitä ei palauteta, joten niiden puuttuminen ei haittaa */
+        $full=$root.'/'.$path;
+        if(!is_file($full)){if(backupPathInKuvat($path)){$imagesMissing=true;continue;}throw new RuntimeException(t('backup.err_manifest_file',['path'=>$path]));}
+        if(!hash_equals((string)($entry['sha256']??''),(string)hash_file('sha256',$full)))throw new RuntimeException(t('backup.err_manifest_file',['path'=>$path]));
+    }
+    return $imagesMissing||($manifest['images']??'included')==='excluded';
 }
 function backupCopyTreeSnapshot(string $source,string $target): void {
     if(file_exists($target))throw new RuntimeException(t('backup.err_safety_target_exists'));
@@ -193,10 +265,12 @@ function backupCopyTreeSnapshot(string $source,string $target): void {
         foreach($tree['files'] as $f){$src=$source.'/'.$f['path'];$dst=$target.'/'.$f['path'];if(!is_dir(dirname($dst))&&!mkdir(dirname($dst),0770,true))throw new RuntimeException(t('backup.err_safety_dir_prepare'));if(!copy($src,$dst))throw new RuntimeException(t('backup.err_safety_copy',['path'=>$f['path']]));}
     }catch(Throwable $e){backupRemoveTree($target);throw $e;}
 }
-function backupRestoreTree(string $source,string $target): void {
+function backupRestoreTree(string $source,string $target,bool $keepImages=false): void {
     $s=backupApplicationTreeEntries($source);$t=backupApplicationTreeEntries($target);
     $s['files']=backupFilterManaged($s['files']);$s['directories']=backupFilterManaged($s['directories']);
     $t['files']=backupFilterManaged($t['files']);$t['directories']=backupFilterManaged($t['directories']);
+    /* Kevyt varmuuskopio: palvelimen kuvat jätetään rauhaan (ei poisteta, vaikka varmuuskopiossa ei ole kuvia). */
+    if($keepImages){$t['files']=array_values(array_filter($t['files'],fn($f)=>!backupPathInKuvat((string)$f['path'])));$t['directories']=array_values(array_filter($t['directories'],fn($d)=>!backupPathInKuvat((string)$d['path'])));}
     $sf=array_fill_keys(array_column($s['files'],'path'),true);$sd=array_fill_keys(array_column($s['directories'],'path'),true);
     foreach(array_reverse($t['files']) as $f)if(!isset($sf[$f['path']]))@unlink($target.'/'.$f['path']);
     foreach(array_reverse($t['directories']) as $d)if(!isset($sd[$d['path']]))@rmdir($target.'/'.$d['path']);
@@ -238,6 +312,7 @@ function backupRestore(PDO &$db,string $upload): string {
     $stage=__DIR__.'/.restore-stage-'.bin2hex(random_bytes(8));if(!mkdir($stage,0700))throw new RuntimeException(t('backup.err_stage_create'));
     $isZip=str_starts_with((string)file_get_contents($upload,false,null,0,4),'PK');$stamp=date('Ymd-His').'-'.bin2hex(random_bytes(5));
     $pre=dirname(DB_FILE).'/.pre-restore-'.$stamp.'.sqlite3';$old=dirname(DB_FILE).'/.restore-old-'.$stamp.'.sqlite3';$incoming=dirname(DB_FILE).'/.restore-incoming-'.$stamp.'.sqlite3';$preApp=dirname(DB_FILE).'/.pre-restore-app-'.$stamp;$oldMoved=false;$newMoved=false;$preAppCreated=false;
+    $manifestImagesMissing=false;
     try{
         $payload=$isZip?backupExtractZip($upload,$stage):['db'=>$upload,'application_root'=>null,'full_application'=>false,'manifest'=>null];
         if($payload['full_application']){
@@ -247,11 +322,13 @@ function backupRestore(PDO &$db,string $upload): string {
             $indexSource=(string)file_get_contents($payload['application_root'].'/index.php');
             if(preg_match_all("~require(?:_once)?\s+__DIR__\s*\.\s*'/([A-Za-z0-9_./-]+)'~",$indexSource,$needed))foreach(array_unique($needed[1]) as $r)if(!backupRelativeSafe($r)||!is_file($payload['application_root'].'/'.$r))throw new RuntimeException(t('backup.err_missing_required_file',['file'=>$r]));
             $downgradeNote=backupCheckVersionDowngrade($payload['application_root'],!empty($_POST['restore_allow_older']));
-            if(is_array($payload['manifest']))backupValidateManifest($payload['manifest'],$payload['application_root'],$payload['db']);
+            $manifestImagesMissing=is_array($payload['manifest'])?backupValidateManifest($payload['manifest'],$payload['application_root'],$payload['db']):false;
         }
-        validateRestoreDatabase($payload['db'],$payload['full_application']?$payload['application_root'].'/kuvat':null);
+        $lightBackup=$payload['full_application']&&!empty($manifestImagesMissing);
+        $serverImages=$lightBackup?__DIR__.'/../kuvat':null;
+        validateRestoreDatabase($payload['db'],$payload['full_application']?$payload['application_root'].'/kuvat':null,$serverImages);
         $sourceDb=new PDO('sqlite:'.$payload['db'],null,null,[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);consistentDatabaseCopy($sourceDb,$incoming);$sourceDb=null;
-        validateRestoreDatabase($incoming,$payload['full_application']?$payload['application_root'].'/kuvat':null);
+        validateRestoreDatabase($incoming,$payload['full_application']?$payload['application_root'].'/kuvat':null,$serverImages);
         consistentDatabaseCopy($db,$pre);
         $checkpoint=$db->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetch(PDO::FETCH_NUM);if(!$checkpoint||(int)$checkpoint[0]!==0)throw new RuntimeException(t('backup.err_db_in_use'));
         foreach(array_keys($GLOBALS) as $key)if(($GLOBALS[$key]??null) instanceof PDOStatement)$GLOBALS[$key]=null;
@@ -266,7 +343,7 @@ function backupRestore(PDO &$db,string $upload): string {
         if($payload['full_application']){
             $srcTree=backupApplicationTreeEntries($payload['application_root']);
             foreach(array_merge($srcTree['files'],$srcTree['directories']) as $e)if(!backupRestoreManaged((string)$e['path'])&&!backupRuntimeExcluded((string)$e['path']))$skipped++;
-            backupCopyTreeSnapshot(__DIR__.'/..',$preApp);$preAppCreated=true;backupRestoreTree($payload['application_root'],__DIR__.'/..');
+            backupCopyTreeSnapshot(__DIR__.'/..',$preApp);$preAppCreated=true;backupRestoreTree($payload['application_root'],__DIR__.'/..',$lightBackup);
             /* Ohjelmatiedostot vaihtuivat: tyhjennä PHP:n koodivälimuisti, ettei seuraava pyyntö aja vanhaa koodia uutta kantaa vasten (opcache tarkistaa tiedostojen muutokset vain tietyin väliajoin). */
             clearstatcache(true);if(function_exists('opcache_reset'))@opcache_reset();
         }
@@ -303,8 +380,18 @@ if(isset($_GET['backup'])){
             consistentDatabaseCopy($db,$snapshot);
             backupCreateFullZip($snapshot,$download);
             $filename='autohuolto-taysi-backup-v'.backupFileVersion().'-'.date('Y-m-d-His').'.zip';$type='application/zip';
+        }elseif($kind==='light'){
+            $snapshot=$temp.'/autohuolto.sqlite3';
+            $download=$temp.'/autohuolto-light-backup.zip';
+            consistentDatabaseCopy($db,$snapshot);
+            backupCreateFullZip($snapshot,$download,false);
+            $filename='autohuolto-kevyt-backup-v'.backupFileVersion().'-'.date('Y-m-d-His').'.zip';$type='application/zip';
+        }elseif($kind==='images'){
+            $download=$temp.'/autohuolto-images.zip';
+            backupCreateImagesZip($download);
+            $filename='autohuolto-kuvat-backup-v'.backupFileVersion().'-'.date('Y-m-d-His').'.zip';$type='application/zip';
         }else{http_response_code(404);exit(t('backup.err_unknown_type'));}
-        appSet($db,'last_backup_at',date('c'));appSet($db,'last_backup_kind',$kind);
+        if($kind!=='images'){appSet($db,'last_backup_at',date('c'));appSet($db,'last_backup_kind',$kind);}
         header('Content-Type: '.$type);header('Content-Disposition: attachment; filename="'.$filename.'"');header('Content-Length: '.filesize($download));header('Cache-Control: no-store');readfile($download);
     }catch(Throwable $e){
         http_response_code(500);

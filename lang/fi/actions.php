@@ -191,4 +191,5 @@ return [
 'act.profile_renamed'=>"Profiilin nimi tallennettu.",
 'act.err_profile_last'=>"Viimeistä profiilia ei voi poistaa.",
 'act.profile_deleted'=>"Profiili {name} poistettu.",
+'act.status_mailed'=>"Huoltotilanne lähetetty: {to}",
 ];

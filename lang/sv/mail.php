@@ -31,7 +31,8 @@ return [
 'mail.invoice_body_corrected'=>"Hej,\n\nbifogat finns den korrigerade fakturan {number}. Den ersätter den faktura vi skickade tidigare, så betala bara denna korrigerade faktura.\n\nBelopp att betala: {amount}\nFörfallodag: {due}\n{pay}\n\nMed vänliga hälsningar\n{shop}",
 /* --- 1.2.7 --- */
 'mail.service_subject'=>"Servicesida: {title} – {car} ({shop})",
-'mail.service_body'=>"Hej,\n\nnedan finns servicesidan för bilen {car}, service {date}. Där ser du exakt vad som gjordes.\n\nMed vänliga hälsningar\n{shop}",
+'mail.service_body'=>"Hej,\n\nnedan och som bilaga finns servicebladet för bilen {car}, service {date}. Där ser du exakt vad som gjordes.\n\nMed vänliga hälsningar\n{shop}",
 /* --- 1.2.8 --- */
-'mail.service_photos_text'=>"Servicebilderna visas i meddelandet ({n} st). Om bilderna inte syns, öppna meddelandet i HTML-format eller kontrollera bilagorna.",
+'mail.status_subject'=>"Serviceläge: {car} ({shop})",
+'mail.status_body'=>"Hej,\n\nbifogat finns serviceläget för bilen {car} {date}. Där ser du vad som har gjorts och vad som är på gång härnäst.\n\nMed vänliga hälsningar\n{shop}",
 ];

@@ -5,7 +5,7 @@ if(!defined('AUTOHUOLTO')){http_response_code(403);exit;} /* suora avaus selaime
 /**
  * app/db.php – tietokanta.
  * Tiedoston valinta, käyttölukko ja yhteys; skeema ja sen tarkistus; uuden kannan alustus; sovellusasetukset.
- * Tietokannan skeemaversio on 16 (SCHEMA_VERSION). Uudempaa kantaa ei avata; skeemoista 12, 13, 14 ja 15 päivitetään automaattisesti
+ * Tietokannan skeemaversio on 17 (SCHEMA_VERSION). Uudempaa kantaa ei avata; skeemoista 12, 13, 14, 15 ja 16 päivitetään automaattisesti
  * (app/migrate.php, turvakopio otetaan ensin). Tätä vanhempaa kantaa ei avata (requireCurrentDatabaseVersion).
  * Jos skeema tai tallennettujen arvojen muoto muuttuu, lisää migraatio app/migrate.php:hen ja nosta SCHEMA_VERSION.
  * Ladataan index.php:n alussa.
@@ -109,7 +109,7 @@ CREATE TABLE cars (
     reg_plate TEXT NOT NULL DEFAULT '', nickname TEXT NOT NULL DEFAULT '',
     make TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '', year TEXT NOT NULL DEFAULT '', engine TEXT NOT NULL DEFAULT '', vin TEXT NOT NULL DEFAULT '',
     current_km INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '', first_registration_date TEXT NOT NULL DEFAULT '',
-    warning_km INTEGER NOT NULL DEFAULT 3000, warning_months INTEGER NOT NULL DEFAULT 3,
+    warning_km INTEGER NOT NULL DEFAULT 3000, warning_months INTEGER NOT NULL DEFAULT 3, inspection_due TEXT NOT NULL DEFAULT '',
     engine_oil_capacity REAL DEFAULT NULL, engine_oil_spec TEXT NOT NULL DEFAULT '',
     gearbox_oil_capacity REAL DEFAULT NULL, gearbox_oil_spec TEXT NOT NULL DEFAULT '',
     coolant_capacity REAL DEFAULT NULL, coolant_spec TEXT NOT NULL DEFAULT '',
@@ -288,16 +288,17 @@ function currentDatabaseDefinition(): array {
     }
     return $definition;
 }
-/** Tarkistaa skeemaversion. $migrate=false (palautuksen tarkistus, kanta vain luettavissa): vanhat tuetut skeemat (12, 13, 14, 15) hyväksytään ilman päivitystä. */
+/** Tarkistaa skeemaversion. $migrate=false (palautuksen tarkistus, kanta vain luettavissa): vanhat tuetut skeemat (12, 13, 14, 15, 16) hyväksytään ilman päivitystä. */
 function requireCurrentDatabaseVersion(PDO $db,bool $migrate=true): void {
     if(!(int)$db->query("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='app_settings'")->fetchColumn())throw new RuntimeException(t('db.err_settings_table_missing'));
     $raw=$db->query("SELECT setting_value FROM app_settings WHERE setting_key='schema_version'")->fetchColumn();
     if($raw===false||!preg_match('/^[0-9]+$/D',(string)$raw))throw new RuntimeException(t('db.err_schema_invalid'));
     $version=(int)$raw;
-    if($version===12){if($migrate){migrateSchema12To13($db);migrateSchema13To14($db);migrateSchema14To15($db);migrateSchema15To16($db);}}
-    elseif($version===13){if($migrate){migrateSchema13To14($db);migrateSchema14To15($db);migrateSchema15To16($db);}}
-    elseif($version===14){if($migrate){migrateSchema14To15($db);migrateSchema15To16($db);}}
-    elseif($version===15){if($migrate)migrateSchema15To16($db);}
+    if($version===12){if($migrate){migrateSchema12To13($db);migrateSchema13To14($db);migrateSchema14To15($db);migrateSchema15To16($db);migrateSchema16To17($db);}}
+    elseif($version===13){if($migrate){migrateSchema13To14($db);migrateSchema14To15($db);migrateSchema15To16($db);migrateSchema16To17($db);}}
+    elseif($version===14){if($migrate){migrateSchema14To15($db);migrateSchema15To16($db);migrateSchema16To17($db);}}
+    elseif($version===15){if($migrate){migrateSchema15To16($db);migrateSchema16To17($db);}}
+    elseif($version===16){if($migrate)migrateSchema16To17($db);}
     elseif($version<SCHEMA_VERSION)throw new RuntimeException(t('db.err_schema_too_old',['version'=>$version,'supported'=>SCHEMA_VERSION]));
     if($version>SCHEMA_VERSION)throw new RuntimeException(t('db.err_schema_too_new'));
 }
@@ -345,7 +346,8 @@ function defaultAppSettings(): array {
         'business_id'=>'','shop_address'=>'','shop_email'=>'','shop_phone'=>'','iban'=>'','bic'=>'',
         'mobilepay_enabled'=>'0','mobilepay_number'=>'','mobilepay_name'=>'','logo_path'=>'',
         'mail_method'=>'none','smtp_host'=>'','smtp_port'=>'587','smtp_security'=>'tls','smtp_user'=>'','smtp_pass'=>'','smtp_verify'=>'1','mail_from'=>'','mail_from_name'=>'','mail_reply_to'=>'','mail_copy_self'=>'0','last_backup_at'=>'','backup_reminder_snooze_until'=>'',
-        'show_logo_invoice'=>'1','invoice_barcode'=>'1','show_logo_service_print'=>'1','show_logo_car_history'=>'1','show_logo_all_history'=>'1','show_logo_header'=>'0'
+        'show_logo_invoice'=>'1','invoice_barcode'=>'1','show_logo_service_print'=>'1','show_logo_car_history'=>'1','show_logo_all_history'=>'1','show_logo_header'=>'0',
+        'due_days'=>'30'
     ];
 }
 /**

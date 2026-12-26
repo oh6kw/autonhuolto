@@ -191,4 +191,5 @@ return [
 'act.profile_renamed'=>"Profilens namn har sparats.",
 'act.err_profile_last'=>"Den sista profilen kan inte tas bort.",
 'act.profile_deleted'=>"Profilen {name} har tagits bort.",
+'act.status_mailed'=>"Serviceläget har skickats: {to}",
 ];

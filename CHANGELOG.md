@@ -2,7 +2,62 @@
 
 Tämä tiedosto kertoo, mitä on muuttunut versiosta toiseen. Tiedostorakenne, asennus-, käyttö- ja varmuuskopio-ohje ovat tiedostossa `SETUP.md`; varmuuskopioinnin tekninen tiivistelmä on tiedostossa `BACKUP.md`.
 
-Versiointi: `pääversio.toinen.korjaus` (esim. 1.0.1 = korjaus, 1.1.0 = uusi ominaisuus). Tietokannan skeemaversio on 16.
+Versiointi: `pääversio.toinen.korjaus` (esim. 1.0.1 = korjaus, 1.1.0 = uusi ominaisuus). Tietokannan skeemaversio on 17.
+
+## 1.4.0
+
+Huoltosivu ja huoltotilanne PDF:nä ja sähköpostin liitteenä. Ei tietokantamuutoksia (skeema 17).
+
+- **Huoltosivu sähköpostilla:** liitteeksi tehdään PDF (logo, tehdyt työt, työaika, huomautukset, huoltokuvat kaksi rinnakkain). Viestin teksti säilyy ennallaan. Kuvat ovat vain PDF:ssä, eivät enää viestin sisällä.
+- **Huoltotilanne sähköpostilla (uusi):** auton sivun huoltotilanteessa "Lähetä huoltotilanne sähköpostilla". Liitteenä PDF; valintaruudulla mukaan tiivis huoltohistoria.
+- **Lataa PDF (uusi):** huoltosivulle (auton huoltohistoria ja Kaikki huollot) sekä huoltotilanteelle, historian kanssa tai ilman.
+- Hintoja ja omia kustannuksia ei ole huoltosivun PDF:ssä.
+- Lähetykseen tarvitaan sama oikeus kuin ennenkin (muokkaaja tai ylläpitäjä); PDF:n voi ladata jokainen kirjautunut käyttäjä.
+- Uusi tiedosto `app/reportpdf.php` ja `views/status_mail.php`; `app/pdf.php` osaa nyt JPEG-kuvat ja sivunumerot. Laskun PDF on ennallaan.
+
+## 1.3.2
+
+Huoltotulosteiden ulkoasu uusittu ja tiivis huoltohistoria. Ei tietokantamuutoksia (skeema 17).
+
+- **Tiivis huoltohistoria (uusi):** yksi rivi per huolto (päivä, mittari, tapahtuma, tehdyt työt). Napit "Tiivis historia" auton sivulla (yläosa ja Huoltohistoria-välilehti) sekä pääsivun "Tulosteet ja vienti" -kohdassa (kaikki autot, mukana Auto-sarake). Huomautukset, osanumerot, hinnat ja toteutuneet välit ovat vain tarkassa historiassa.
+- **Värit:** huoltotilanne, huoltopaperi ja huoltohistoriat saivat vaalean otsikkopalkin, sävytetyt taulukko-otsikot ja tapahtumatyypin värin. Värit tulostuvat ilman selaimen "taustagrafiikat"-asetusta.
+- **Huoltotilanne:** alkuun yhteenveto "Nyt ajankohtaiset" ja "Seuraavaksi tulossa"; tilat värimerkkeinä (teksti mukana mustavalkotulostusta varten); ennusteesta näytetään arviopäivä; "Ei lähtötietoa" -kohteet koottu yhdelle kappaleelle loppuun; selitykset siirretty alaviitteeksi.
+- **Huoltopaperi:** tiiviimmät rivit ja leveämpi nimikesarake.
+- **Marginaalit (huoltotulosteet):** sivun sisään lisätty varmistusreuna, joka säilyy myös, jos selaimen reunukset on asetettu "Ei mitään".
+- Lasku ja varastolistat ennallaan.
+- Muutetut tiedostot: `index.php`, `app/printing.php`, `views/car.php`, `views/home.php`, `lang/fi`, `lang/sv`, `SETUP.md`, `CHANGELOG.md`.
+
+## 1.3.1
+
+Käyttöliittymän selkeytys ja puhelinnäkymien korjaukset. Ei tietokantamuutoksia (skeema 17).
+
+- **Ajankohtaiset huollot:** yksi rivi autoa kohden ("3 myöhässä", "2 tulossa"), painamalla näkee kohteet ja pääsee autoon. Aiempi taulukko valui puhelimella ruudun yli.
+- **Korjaus – "Myöhässä" ja tuleva päivämäärä:** myöhässä olevalta kohteelta näytetään vain oikeasti ylittynyt raja (kilometrit ja/tai päivät).
+- **Mittarilukema pääsivulla:** auton kortissa on "Päivitä km" -nappi, joka avaa kentän.
+- **Pääsivun yläosa:** tulostus- ja Excel-napit ovat "Tulosteet ja vienti" -napin takana.
+- **Puhelimen valikko:** kapealla näytöllä valikko ja haku avautuvat "Valikko"-napista.
+- **Kirjaa huolto:** päivä, kilometrit ja rastit ensin. Tyyppi, otsikko, työn alkuperä, huoltopaikka ja mekaanikko ovat "Lisätiedot"-kohdassa, jonka otsikossa näkyvät valitut arvot.
+- **Auton yleiskatsaus:** järjestys on mittarilukema, huoltotilanne, kilometrit ja kulut.
+- **Kulut:** poistettu "keskimäärin vuodessa" ja "kulut per ajettu km" auton sivulta (päällekkäinen vuositaulukon kanssa; €/km harhaanjohtava, kun kaikissa huolloissa ei ole summaa). Excelin Yhteenvedossa luvut ovat ennallaan.
+- **Poistettu katsastuksen määräpäivä -kenttä** (1.3.0): katsastus on jo huolto-ohjelman kohde. Excelin "Seuraava katsastus viimeistään" lasketaan nyt siitä. Tietokantaan jää käyttämätön sarake `cars.inspection_due`; skeemaa ei muuteta, jotta 1.3.0-kanta avautuu edelleen.
+- **Puhelin – sivuttain valuvat taulukot korttinäkymäksi:** huoltotilanne, kilometrihistoria, omistushistoria (auto- ja asiakassivu), laskun rivit ja laskuluonnoksen muokkaus.
+- **Puhelin – muut:** Laskut-sivun kuukausikortin nuolet ja leveys, kulutaulukon otsikot, lomakekenttien fonttikoko (estää iPhonen automaattisen zoomauksen).
+- Muutetut tiedostot: `index.php`, `app/due.php`, `app/actions.php`, `app/exports.php`, `views/home.php`, `views/car.php`, `views/layout_top.php`, `views/invoices.php`, `views/invoice.php`, `views/invoice_edit.php`, `views/customers.php`, `assets/app.css`, `assets/app.js`, `lang/fi`, `lang/sv`, `SETUP.md`, `README.md`, `CHANGELOG.md`.
+
+## 1.3.0
+
+Pääsivun muistutuskortti, katsastuksen määräpäivä, kuluyhteenveto, mittarilukeman pikapäivitys, pikakirjaus, kevyt varmuuskopio ja kokonaan uusittu Excel-vienti. **Tietokannan skeema päivittyy 16 → 17** ensimmäisellä avauksella (ohjelma ottaa ensin turvakopion `.pre-migration-16-to-17-<aika>.sqlite3`; muutos on yksi uusi sarake ja yksi asetus). Ota silti oma varmuuskopio ennen päivitystä.
+
+- **Ajankohtaiset huollot -kortti pääsivulle:** kortti autolistan yläpuolella kokoaa kaikkien autojen myöhässä olevat sekä seuraavan 30 päivän aikana erääntyvät huollot ja katsastukset. Laskenta on sama kuin auton huolto-ohjelmassa (km-pohjaiset kohteet otetaan mukaan, kun ajomääräarvion mukainen ennustepäivä osuu rajan sisään). Myöhässä olevat ovat ensin, kahdeksan ensimmäistä riviä näkyy heti ja loput avautuvat napista. Kun mitään ei ole ajankohtaista, kortti supistuu yhteen riviin "Ei ajankohtaisia huoltoja".
+- **Raja asetettavissa:** Asetukset → Yleiset → "Ajankohtaisten huoltojen raja (pv)", oletus 30 päivää (1–365). Uusi yhteinen asetus `due_days`.
+- **Katsastuksen määräpäivä (uusi kenttä):** Auton tiedot -välilehdellä. Näkyy auton kortissa pääsivulla (punainen kun myöhässä, keltainen kun rajan sisällä), Ajankohtaiset huollot -kortissa ja Excelissä. Tietokanta: `cars.inspection_due` (skeema 17).
+- **Mittarilukeman pikapäivitys pääsivulla:** jokaisen auton omassa kortissa on pieni lomake, jonka otsikossa lukee auton rekisterinumero ja jossa on piilotettu `car_id`, joten lukema ei voi mennä väärälle autolle. Käyttää samaa `update_km`-toimintoa kuin auton sivu: **nykyistä pienempää lukemaa ei hyväksytä** (virheilmoitus), ja pikalomakkeessa yli 10 000 km:n hyppy hylätään kirjoitusvirheen varalta (silloin lukema päivitetään auton omalta sivulta). Onnistumisilmoituksessa näkyy rekisterinumero; virheessä palataan pääsivulle.
+- **Pikakirjaus (uusi):** pääsivun osio "Pikakirjaus – kirjaa ulkopuolisen korjaamon kuitti" kirjaa yhden huollon paperikuitista: auto, päivä, mittarilukema, tyyppi, korjaamo, otsikko, summa ja muistiinpano. Tallentuu huoltohistoriaan ulkopuolisen tekemänä (mekaanikko "Muu"), nostaa tarvittaessa auton nykyistä kilometrilukemaa ja jättää työrivit ja osat lisättäviksi jälkikäteen huoltoa muokkaamalla. Osion yläreunassa on selitys, mitä pikakirjaus tarkoittaa. Uusi toiminto `quick_service` (tallentaja ja ylläpitäjä).
+- **Kulut-yhteenveto auton sivulla:** kulut yhteensä, viimeiset 12 kk, keskimäärin vuodessa (kun kirjattua jaksoa on vähintään vuosi), kulut per ajettu km (kun mittarilukemista saadaan vähintään 1 000 km:n jakso) sekä kulut tapahtumatyypeittäin. Mukana ovat vain huollot, joille on kirjattu summa.
+- **Kevyt varmuuskopio:** Asetukset → Tietoturva → "⬇ Kevyt ZIP (ei kuvia)" sisältää ohjelmatiedostot ja tietokannan mutta ei kuvia; "⬇ Vain kuvat (ZIP)" tekee kuvista oman paketin (`images-manifest.json` tarkistussummineen). Kevyen ZIP:n palautus säilyttää palvelimella jo olevat kuvat (ei poista mitään) ja hyväksyy kuvalinkit, kun kuvat ovat paikallaan. Jos kuvaa ei ole varmuuskopiossa eikä palvelimella, palautus keskeytyy ja kertoo, että kuvat-ZIP pitää palauttaa ensin. Kuvat-ZIP lisää vain puuttuvat/korvaa samannimiset kuvat eikä koske tietokantaan tai ohjelmaan. Myös käsin ilman `kuvat/`-kansiota tehty täysi ZIP palautuu samalla tavalla.
+- **Varmuuskopio:** juurikansioon jääneet `*.zip`-tiedostot (vanhat julkaisupaketit) eivät enää tule mukaan varmuuskopioon eikä niiden puuttuminen vanhan varmuuskopion manifestista estä palautusta.
+- **Excel-vienti uusittu kokonaan:** vaaleat toimistovärit (sininen otsikkopalkki ja otsikkorivit, vihreä/oranssi/keltainen/sininen tapahtumatyypeille, punainen/keltainen/vihreä huolto-ohjelman tiloille), aidot päivämäärä- ja lukusolut (kilometrit tuhaterottimella, euromuoto), sarakeleveydet, rivinvaihto pitkille teksteille, jäädytetty otsikkorivi, suodatin, joka toinen rivi vaaleampi, **summarivit SUM-kaavoilla** (kulut, hinnat, laskut), tulostusasetukset (vaaka, sovitus sivun leveyteen, otsikkorivi toistuu, sivunumero) ja aktiivisen profiilin nimi (sekä JPEG/PNG-logo) otsikkona. Uusi **Yhteenveto-välilehti**: auton tiedot, tunnusluvut (huollot, kulut, €/km, ajomääräarvio), huolto-ohjelman tilat väreillä, katsastus ja ajankohtaiset huollot. "Vie kaikki Exceliin" sisältää Yhteenveto-välilehden autokohtaisine kuluineen, katsastuksineen ja myöhässä olevien kohteiden määrineen. Laskut- ja Varasto-vienneillä sama ulkoasu. Ei kaavioita eikä ulkoisia kirjastoja (oma xlsx-kirjoitin `app/xlsx.php`).
+- **Tekstit:** uudet avaimet suomeksi ja ruotsiksi (2063 avainta molemmissa, 0 puutetta). SETUP.md, BACKUP.md ja README.md päivitetty.
 
 ## 1.2.13
 

@@ -324,9 +324,16 @@ return [
 'car.tabs_aria'=>"Auton sivun näkymät",
 /* --- 1.2.7 --- */
 'car.service_mail_summary'=>"Lähetä huoltosivu sähköpostilla",
-'car.service_mail_note'=>"Huoltosivu (tehdyt työt, osat, vaihtovälit, työaika ja huomautukset) liitetään viestin perään. Hintoja ja omia kustannuksia ei lähetetä. Huoltokuvat voi halutessaan liittää viestiin.",
+'car.service_mail_note'=>"Sähköpostin liitteeksi tehdään huoltosivu PDF-tiedostona (tehdyt työt, osat, vaihtovälit, työaika, huomautukset ja halutessa huoltokuvat). Hintoja ja omia kustannuksia ei lähetetä.",
 'car.service_mail_confirm'=>"Lähetetäänkö huoltosivu sähköpostilla?",
 'car.service_mail_send'=>"Lähetä huoltosivu",
 /* --- 1.2.8 --- */
-'car.service_mail_photos'=>"Liitä huoltokuvat viestiin ({n} kpl)",
+'car.service_mail_photos'=>"Liitä huoltokuvat PDF:ään ({n} kpl)",
+'car.status_mail_summary'=>"Lähetä huoltotilanne sähköpostilla",
+'car.status_mail_history'=>"Liitä mukaan tiivis huoltohistoria",
+'car.status_mail_note'=>"Liitteeksi tehdään PDF: huoltotilanne ja ennuste nykyisten tietojen mukaan.",
+'car.status_mail_confirm'=>"Lähetetäänkö huoltotilanne sähköpostilla?",
+'car.status_mail_send'=>"Lähetä huoltotilanne",
+'car.pdf_download'=>"Lataa PDF",
+'car.pdf_download_history'=>"PDF + historia",
 ];

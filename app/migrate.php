@@ -222,3 +222,26 @@ function migrateSchema15To16(PDO $db): void {
         throw new RuntimeException(t('db.err_migration_failed',['message'=>$e->getMessage(),'copy'=>basename($copy)]),0,$e);
     }
 }
+
+/**
+ * Skeema 16 → 17 (versio 1.3.0): autolle lisätään katsastuksen määräpäivä (cars.inspection_due, tyhjä = ei asetettu).
+ * Pääsivun "Ajankohtaiset huollot" -kortin raja (due_days, oletus 30 päivää) tallennetaan app_settings-tauluun ja saa oletusarvon,
+ * jos sitä ei ole. Turvakopio otetaan ensin; mitään olemassa olevaa tietoa ei muuteta.
+ */
+function migrateSchema16To17(PDO $db): void {
+    $dir=dirname(DB_FILE);
+    $copy=$dir.'/.pre-migration-16-to-17-'.date('Ymd-His').'.sqlite3';
+    try{ consistentDatabaseCopy($db,$copy); }
+    catch(Throwable $e){ throw new RuntimeException(t('db.err_migration_backup',['message'=>$e->getMessage()]),0,$e); }
+    $db->beginTransaction();
+    try{
+        $have=[];foreach($db->query('PRAGMA table_info("cars")')->fetchAll() as $c)$have[(string)$c['name']]=true;
+        if(!isset($have['inspection_due']))$db->exec("ALTER TABLE cars ADD COLUMN inspection_due TEXT NOT NULL DEFAULT ''");
+        $db->prepare("INSERT OR IGNORE INTO app_settings(setting_key,setting_value) VALUES('due_days','30')")->execute();
+        $db->prepare("UPDATE app_settings SET setting_value=? WHERE setting_key='schema_version'")->execute(['17']);
+        $db->commit();
+    }catch(Throwable $e){
+        if($db->inTransaction())$db->rollBack();
+        throw new RuntimeException(t('db.err_migration_failed',['message'=>$e->getMessage(),'copy'=>basename($copy)]),0,$e);
+    }
+}

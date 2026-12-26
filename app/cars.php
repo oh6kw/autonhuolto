@@ -270,3 +270,26 @@ function dataCheckIssues(PDO $db,bool $all=false): array {
     foreach($db->query("SELECT sp.file_path,c.id car_id,c.reg_plate FROM service_photos sp JOIN cars c ON c.id=sp.car_id")->fetchAll() as $r){$abs=photoAbsolutePath((string)$r['file_path']);if(!$abs||!is_file($abs))$add('warn',($r['reg_plate']?:t('cars.car')).' · '.t('cars.missing_image'),t('cars.issue_missing_image_detail',['path'=>(string)$r['file_path']]),'?car='.(int)$r['car_id'].'#historia','missing-image-'.md5((string)$r['file_path']));}
     $rank=['error'=>0,'warn'=>1,'info'=>2]; usort($out,fn($a,$b)=>($rank[$a['level']]<=>$rank[$b['level']])?:strcmp($a['title'],$b['title'])); return $out;
 }
+
+/**
+ * Auton kulutiivistelmä: kokonaiskulut, viimeiset 12 kk, keskiarvo vuodessa, €/km sekä jakauma tapahtumatyypeittäin.
+ * €/km lasketaan vain, jos mittarilukemista saadaan vähintään 1000 km:n jakso; muuten arvo on null.
+ */
+function carCostSummary(PDO $db,int $carId): array {
+    $st=$db->prepare("SELECT service_type,COUNT(*) n,SUM(total_cost) total FROM services WHERE car_id=? AND total_cost IS NOT NULL AND total_cost>0 GROUP BY service_type ORDER BY total DESC");
+    $st->execute([$carId]);$byType=$st->fetchAll();
+    $total=0.0;$count=0;foreach($byType as $r){$total+=(float)$r['total'];$count+=(int)$r['n'];}
+    if($count===0)return ['available'=>false];
+    $st=$db->prepare("SELECT MIN(service_date) first_date,MAX(service_date) last_date FROM services WHERE car_id=? AND total_cost IS NOT NULL AND total_cost>0");$st->execute([$carId]);$r=$st->fetch();
+    $first=(string)$r['first_date'];$today=date('Y-m-d');$last=max((string)$r['last_date'],$today);
+    $days=max(1,(int)floor((strtotime($last)-strtotime($first))/86400));
+    $perYear=$days>=365?$total/($days/365.0):null; /* alle vuoden jaksosta ei esitetä vuosikeskiarvoa */
+    $st=$db->prepare("SELECT COALESCE(SUM(total_cost),0) FROM services WHERE car_id=? AND total_cost>0 AND service_date>=?");$st->execute([$carId,date('Y-m-d',strtotime('-12 months'))]);$last12=(float)$st->fetchColumn();
+    $pts=odometerTimelinePoints($db,$carId);$kmSpan=null;$kmFrom=null;
+    if($pts){
+        $minKm=PHP_INT_MAX;$maxKm=0;
+        foreach($pts as $p){if((string)$p['date']>=$first){$minKm=min($minKm,(int)$p['km']);}$maxKm=max($maxKm,(int)$p['km']);}
+        if($minKm!==PHP_INT_MAX&&$maxKm-$minKm>=1000){$kmSpan=$maxKm-$minKm;$kmFrom=$minKm;}
+    }
+    return ['available'=>true,'total'=>$total,'count'=>$count,'last12'=>$last12,'per_year'=>$perYear,'first'=>$first,'last'=>$last,'per_km'=>$kmSpan?$total/$kmSpan:null,'km_span'=>$kmSpan,'by_type'=>$byType];
+}

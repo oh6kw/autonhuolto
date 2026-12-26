@@ -21,6 +21,7 @@ final class PdfDocument {
     private array $pages=[];
     private string $buf='';
     private array $images=[];
+    public ?Closure $footer=null; /* fn(PdfDocument,int sivu,int sivuja) – piirretään jokaiselle sivulle */
     private string $title;
     public function __construct(string $title='') { $this->title=$title; }
     public function addPage(): void { $this->pages[]=$this->buf;$this->buf=''; }
@@ -32,6 +33,7 @@ final class PdfDocument {
     /** UTF-8 → Windows-1252 (tavut). */
     public static function enc(string $s): string {
         $s=str_replace(["\u{2013}","\u{2014}","\u{00A0}","\u{2009}","\u{202F}"],['-','-',' ',' ',' '],$s);
+        $s=str_replace(["\u{2192}","\u{2248}","\u{2212}","\u{2264}","\u{2265}"],['->','~','-','<=','>='],$s);
         $out=@mb_convert_encoding($s,'Windows-1252','UTF-8');return $out===false?$s:$out;
     }
     public static function width(string $s,float $size,bool $bold=false): float {
@@ -81,6 +83,10 @@ final class PdfDocument {
     public function addImage(int $w,int $h,string $rgbRaw): string {
         $name='Im'.(count($this->images)+1);$this->images[$name]=['w'=>$w,'h'=>$h,'data'=>$rgbRaw];return $name;
     }
+    /** Lisää valmiin RGB-JPEG-kuvan sellaisenaan; palauttaa kuvan nimen. */
+    public function addJpeg(int $w,int $h,string $jpeg): string {
+        $name='Im'.(count($this->images)+1);$this->images[$name]=['w'=>$w,'h'=>$h,'data'=>$jpeg,'jpeg'=>true];return $name;
+    }
     public function image(string $name,float $x,float $y,float $w,float $h): void {
         $this->buf.='q '.$this->px($w).' 0 0 '.self::n($h*self::PT).' '.$this->px($x).' '.$this->py($y+$h).' cm /'.$name." Do Q\n";
     }
@@ -90,13 +96,16 @@ final class PdfDocument {
     }
     public function output(): string {
         $pages=$this->pages;$pages[]=$this->buf;
+        if($this->footer){$keep=$this->buf;foreach($pages as $i=>$content){$this->buf='';($this->footer)($this,$i+1,count($pages));$pages[$i]=$content.$this->buf;}$this->buf=$keep;}
         $objs=[];$add=function(string $body) use (&$objs): int { $objs[]=$body;return count($objs); };
         $add('<< /Type /Catalog /Pages 2 0 R >>');           /* 1 */
         $add('PAGES_PLACEHOLDER');                             /* 2 */
         $add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');      /* 3 */
         $add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'); /* 4 */
         $imgRefs=[];
-        foreach($this->images as $name=>$im)$imgRefs[$name]=$add(self::stream($im['data'],' /Type /XObject /Subtype /Image /Width '.$im['w'].' /Height '.$im['h'].' /ColorSpace /DeviceRGB /BitsPerComponent 8'));
+        foreach($this->images as $name=>$im)$imgRefs[$name]=$add(!empty($im['jpeg'])
+            ?'<< /Length '.strlen($im['data']).' /Filter /DCTDecode /Type /XObject /Subtype /Image /Width '.$im['w'].' /Height '.$im['h'].' /ColorSpace /DeviceRGB /BitsPerComponent 8 >>'."\nstream\n".$im['data']."\nendstream"
+            :self::stream($im['data'],' /Type /XObject /Subtype /Image /Width '.$im['w'].' /Height '.$im['h'].' /ColorSpace /DeviceRGB /BitsPerComponent 8'));
         $xo='';foreach($imgRefs as $name=>$ref)$xo.='/'.$name.' '.$ref.' 0 R ';
         $kids=[];
         foreach($pages as $content){

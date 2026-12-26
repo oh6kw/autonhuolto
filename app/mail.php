@@ -162,10 +162,10 @@ function mailSend(array $app,array $msg): void {
 }
 
 /**
- * Huoltosivun sisältö sähköpostiin (versio 1.2.7): [teksti, html]. Sisältää tehdyt työt, osat, vaihtovälit, työajan ja huomautukset;
+ * Huoltosivun sisältö sähköpostiin (versio 1.2.7): [teksti, html]. Kuvat menevät PDF-liitteeseen (versio 1.4.0). Sisältää tehdyt työt, osat, vaihtovälit, työajan ja huomautukset;
  * hintoja ja omia kustannuksia ei lähetetä (ne kuuluvat laskulle).
  */
-function serviceMailContent(PDO $db,int $sid,bool $withPhotos=false): array {
+function serviceMailContent(PDO $db,int $sid): array {
     $s=serviceWithDetails($db,$sid);if(!$s)throw new RuntimeException(t('print.err_service_not_found'));
     $car=trim(trim((string)($s['reg_plate']?:$s['nickname'])).' · '.trim($s['make'].' '.$s['model']),' ·');
     $head=implode(' · ',array_filter([serviceTypeLabel((string)($s['service_type']??'scheduled')),fiDate((string)$s['service_date']),recordedKm((int)$s['odometer'])]));
@@ -189,22 +189,6 @@ function serviceMailContent(PDO $db,int $sid,bool $withPhotos=false): array {
     if((float)($s['labor_hours']??0)>0)$times[]=[strip_tags(t('print.billable_time',['hours'=>dec((float)$s['labor_hours'],2)])),'',[]];
     if($times)$blocks[]=[t('print.work_time'),$times];
     if(trim((string)$s['notes'])!=='')$blocks[]=[t('print.notes_heading'),[[trim((string)$s['notes']),'',[]]]];
-    /* Kuvat: web-versiot upotetaan viestiin (cid); kokonaiskoon ylittyessä käytetään pienempiä pikkukuvia */
-    $inline=[];$photoNotes=[];
-    if($withPhotos&&!empty($s['photos'])){
-        $budget=6*1024*1024;$used=0;$n=0;
-        foreach($s['photos'] as $ph){
-            $rel=(string)$ph['file_path'];$data=null;$mime='';
-            foreach(['web','thumb'] as $variant){
-                $abs=photoAbsolutePath(photoDisplayRelative($rel,$variant));
-                if($abs&&is_file($abs)){$size=(int)filesize($abs);if($used+$size<=$budget||$variant==='thumb'){$info=@getimagesize($abs);$mime=(string)($info['mime']??'');$data=(string)file_get_contents($abs);break;}}
-            }
-            if($data===null||!in_array($mime,['image/jpeg','image/png','image/webp'],true)||$used+strlen($data)>$budget+1024*1024)continue;
-            $used+=strlen($data);$n++;
-            $inline[]=['foto'.$n.'-'.bin2hex(random_bytes(6)).'@autonhuolto','kuva'.$n.'.'.['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime],$mime,$data];
-            $photoNotes[]=trim((string)($ph['caption']??''));
-        }
-    }
     $title=(string)$s['title'];
     $text=$title."\n".$head."\n".implode("\n",$meta)."\n";
     foreach($blocks as [$bt,$rs]){$text.="\n".$bt."\n";foreach($rs as [$ti,$main,$sub]){$text.='- '.$ti.($main!==''?' ('.$main.')':'')."\n";foreach($sub as $x)$text.='    '.$x."\n";}}
@@ -222,14 +206,6 @@ function serviceMailContent(PDO $db,int $sid,bool $withPhotos=false): array {
             $html.='</div>';
         }
     }
-    if($inline){
-        $text.="\n".t('print.photos_heading')."\n".t('mail.service_photos_text',['n'=>count($inline)])."\n";
-        $html.='<div style="margin-top:14px;padding-bottom:3px;border-bottom:2px solid #d5dbe1;font-weight:bold">'.h(t('print.photos_heading')).'</div>';
-        foreach($inline as $i=>$im){
-            $html.='<div style="margin-top:10px"><img src="cid:'.h($im[0]).'" alt="'.h(t('print.photo_alt')).'" style="max-width:100%;height:auto;border-radius:4px;border:1px solid #d5dbe1">'
-                .($photoNotes[$i]!==''?'<div style="color:#52606d;font-size:12px">'.h($photoNotes[$i]).'</div>':'').'</div>';
-        }
-    }
     $html.='</div>';
-    return ['text'=>$text,'html'=>$html,'inline'=>$inline];
+    return ['text'=>$text,'html'=>$html];
 }

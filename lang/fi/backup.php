@@ -81,4 +81,7 @@ return [
 /* --- lataus (GET) --- */
 'backup.err_unknown_type'=>'Tuntematon varmuuskopiotyyppi.',
 'backup.failed'=>'Varmuuskopio epäonnistui: {message}',
+    'backup.err_missing_image_light'=>'Tietokannan kuvalinkki {path} ei löydy varmuuskopiosta eikä palvelimelta. Palauta ensin kuvat-ZIP (Vain kuvat) tai ota täysi ZIP kuvineen.',
+    'backup.err_images_zip_foreign'=>'Kuvat-ZIPissä on tiedosto, joka ei kuulu kuvakansioon: {name}.',
+    'backup.images_restored'=>'Kuvat palautettiin: {n} tiedostoa. Tietokantaa ja ohjelmaa ei muutettu.',
 ];

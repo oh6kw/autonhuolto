@@ -31,7 +31,8 @@ return [
 'mail.invoice_body_corrected'=>"Hei,\n\nliitteenä korjattu lasku {number}. Tämä lasku korvaa aiemmin lähettämämme laskun, joten maksathan vain tämän korjatun laskun.\n\nMaksettava summa: {amount}\nEräpäivä: {due}\n{pay}\n\nYstävällisin terveisin\n{shop}",
 /* --- 1.2.7 --- */
 'mail.service_subject'=>"Huoltosivu: {title} – {car} ({shop})",
-'mail.service_body'=>"Hei,\n\nalla huoltosivu auton {car} huollosta {date}. Siitä näet tarkasti, mitä huollossa tehtiin.\n\nYstävällisin terveisin\n{shop}",
+'mail.service_body'=>"Hei,\n\nalla ja liitteenä huoltosivu auton {car} huollosta {date}. Siitä näet tarkasti, mitä huollossa tehtiin.\n\nYstävällisin terveisin\n{shop}",
 /* --- 1.2.8 --- */
-'mail.service_photos_text'=>"Huoltokuvat näkyvät viestissä ({n} kpl). Jos kuvat eivät näy, avaa viesti HTML-muodossa tai tarkista liitteet.",
+'mail.status_subject'=>"Huoltotilanne: {car} ({shop})",
+'mail.status_body'=>"Hei,\n\nliitteenä auton {car} huoltotilanne {date}. Siitä näet, mitä on tehty ja mitä on seuraavaksi tulossa.\n\nYstävällisin terveisin\n{shop}",
 ];

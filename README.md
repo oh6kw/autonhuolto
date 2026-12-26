@@ -20,14 +20,16 @@ Käyttöliittymä mukautuu automaattisesti näytön kokoon, joten samaa ohjelmaa
 - Varaosamuistio, moniautosopivuus ja varasto saldoineen sekä varastotapahtumat
 - Asiakkaat ja auton omistushistoria
 - Laskut (tilisiirtolomake ja pankkiviivakoodi, myös Vipps-maksutiedot; ent. MobilePay), luonnoksen muokkaus, PDF-lasku, lähetys sähköpostilla PDF-liitteenä (oma SMTP tai palvelimen posti), tulosteet ja Excel-viennit
-- Huoltosivun lähetys sähköpostilla asiakkaalle: tehdyt työt, osat, vaihtovälit ja halutessa huoltokuvat (ilman hintoja)
+- Huoltosivun ja huoltotilanteen lähetys sähköpostilla asiakkaalle PDF-liitteenä (myös huoltokuvat, ilman hintoja) sekä PDF-lataus
+- Pääsivun Ajankohtaiset huollot -kortti (myöhässä olevat ja pian erääntyvät huollot kaikista autoista, katsastus mukaan lukien), mittarilukeman pikapäivitys ja pikakirjaus paperikuiteille
+- Kulut-yhteenveto (€/vuosi, €/km) ja värikäs, tulostusvalmis Excel-vienti yhteenvetoineen
 - Yleishaku, favicon yrityksen logosta ja muistutus varmuuskopiosta
 - Profiilit (esim. Profiili A / B): jokaisella oma yritysnimi, logo, laskutus- ja sähköpostiasetukset; sama autokanta, yhteinen laskunumerosarja, valinta Asetuksissa
 - Kelluva Tallenna-palkki ja varoitus tallentamattomista muutoksista kaikissa pitkissä lomakkeissa
 - Käyttäjät ja roolit (ylläpitäjä, tallentaja, katselija), tapahtumaloki
 - Verottomat tai verolliset hinnat valittavissa, ALV-muunnos varastossa
 - Suomi ja ruotsi (svenska): kieli valitaan asennuksessa, oletuskieli Asetuksissa ja halutessa käyttäjäkohtaisesti Oma tili -sivulla
-- Tietojen tarkistus, SQLite- ja täysi ZIP-varmuuskopio sekä palautus selaimesta
+- Tietojen tarkistus, SQLite-, kevyt ZIP-, kuvat-ZIP- ja täysi ZIP-varmuuskopio sekä palautus selaimesta
 - Ei ulkoisia kirjastoja: yksi PHP-sovellus ja yksi SQLite-tiedosto
 
 ## Kuvakaappauksia

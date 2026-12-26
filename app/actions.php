@@ -25,7 +25,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')!=='login'){
                 'feature_time_tracking'=>isset($_POST['feature_time_tracking'])?'1':'0',
                 'feature_inventory'=>isset($_POST['feature_inventory'])?'1':'0',
                 'parts_markup_enabled'=>isset($_POST['parts_markup_enabled'])?'1':'0','parts_markup_percent'=>(string)min(500.0,max(0.0,(float)(floatpost('parts_markup_percent',15.0)??15.0))),
-                'theme'=>$theme,'timezone'=>$tzSave,'language'=>i18nValidLanguage(post('language'))?:(i18nValidLanguage((string)($app['language']??''))?:I18N_DEFAULT_LANG),'hourly_rate'=>(string)$hourlyNet,'vat_rate'=>(string)$vatRate,'price_input_mode'=>$priceMode,'payment_days'=>(string)max(0,intpost('payment_days',14)),
+                'theme'=>$theme,'timezone'=>$tzSave,'language'=>i18nValidLanguage(post('language'))?:(i18nValidLanguage((string)($app['language']??''))?:I18N_DEFAULT_LANG),'hourly_rate'=>(string)$hourlyNet,'vat_rate'=>(string)$vatRate,'price_input_mode'=>$priceMode,'payment_days'=>(string)max(0,intpost('payment_days',14)),'due_days'=>(string)max(1,min(365,intpost('due_days',30))),
                 'shop_name'=>post('shop_name')?:DEFAULT_APP_NAME,'home_title'=>homeTextForStorage('home_title',post('home_title'))?:HOME_TEXT_DEFAULT,'home_subtitle'=>homeTextForStorage('home_subtitle',post('home_subtitle')),'business_id'=>post('business_id'),'shop_address'=>post('shop_address'),'shop_email'=>$shopEmailSave,'shop_phone'=>post('shop_phone'),'iban'=>$ibanSave,'bic'=>$bicSave,'mobilepay_enabled'=>isset($_POST['mobilepay_enabled'])?'1':'0','mobilepay_number'=>post('mobilepay_number'),'mobilepay_name'=>post('mobilepay_name'),'show_logo_invoice'=>isset($_POST['show_logo_invoice'])?'1':'0','invoice_barcode'=>isset($_POST['invoice_barcode'])?'1':'0','show_logo_service_print'=>isset($_POST['show_logo_service_print'])?'1':'0','show_logo_car_history'=>isset($_POST['show_logo_car_history'])?'1':'0','show_logo_all_history'=>isset($_POST['show_logo_all_history'])?'1':'0','show_logo_header'=>isset($_POST['show_logo_header'])?'1':'0'
             ];
             /* hintojen syöttötavan vaihto muuntaa myös varaston hankintahinnat (tallennetaan syöttötavan mukaisena), vanhalla ALV-kannalla */
@@ -225,6 +225,7 @@ if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')!=='login'){
                jotta jokainen manuaalinen muutos saa oman aikaleimatun historiarivin. */
             $currentKm=$existingCar?(int)$existingCar['current_km']:max(0,intpost('current_km'));
             if(!validOptionalIsoDate(post('first_registration_date')))throw new RuntimeException(t('act.err_first_registration_invalid'));
+            
             $vals=[$reg,$nick,post('make'),post('model'),post('year'),post('engine'),post('vin'),$currentKm,post('notes'),post('first_registration_date'),max(0,intpost('warning_km',3000)),max(0,intpost('warning_months',3)),floatpost('engine_oil_capacity'),post('engine_oil_spec'),floatpost('gearbox_oil_capacity'),post('gearbox_oil_spec'),floatpost('coolant_capacity'),post('coolant_spec')];
             if($id>0){$st=$db->prepare("UPDATE cars SET reg_plate=?,nickname=?,make=?,model=?,year=?,engine=?,vin=?,current_km=?,notes=?,first_registration_date=?,warning_km=?,warning_months=?,engine_oil_capacity=?,engine_oil_spec=?,gearbox_oil_capacity=?,gearbox_oil_spec=?,coolant_capacity=?,coolant_spec=?,updated_at=CURRENT_TIMESTAMP WHERE id=?");$st->execute([...$vals,$id]);flash(t('act.car_updated'));redirect('?car='.$id);}
             $selectedCustomer=customersEnabled($app)?max(0,intpost('new_car_customer_id')):0;if($selectedCustomer>0&&!getCustomer($db,$selectedCustomer))throw new RuntimeException(t('act.err_selected_customer_not_found'));
@@ -237,16 +238,34 @@ if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')!=='login'){
         if($action==='update_km'){
             $cid=intpost('car_id');$newKm=max(0,intpost('current_km'));$carRow=getCar($db,$cid);if(!$carRow)throw new RuntimeException(t('act.err_car_not_found'));
             $oldKm=(int)$carRow['current_km'];if($newKm<=0)throw new RuntimeException(t('act.err_odometer_required'));
+            $fromHome=post('return')==='home';$back=$fromHome?'?':'?car='.$cid;
+            if($fromHome&&$oldKm>0&&$newKm-$oldKm>10000)throw new RuntimeException(t('act.err_odometer_jump',['new'=>km($newKm),'old'=>km($oldKm),'plate'=>(string)($carRow['reg_plate']?:$carRow['nickname'])]));
             if($oldKm>0&&$newKm<$oldKm)throw new RuntimeException(t('act.err_odometer_lower',['new'=>km($newKm),'old'=>km($oldKm)]));
             $today=date('Y-m-d');$dup=$db->prepare("SELECT id FROM odometer_readings WHERE car_id=? AND odometer=? AND substr(recorded_at,1,10)=? LIMIT 1");$dup->execute([$cid,$newKm,$today]);
-            if($dup->fetchColumn()){if($newKm>$oldKm)$db->prepare("UPDATE cars SET current_km=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")->execute([$newKm,$cid]);flash(t('act.odometer_same_today'),'info');redirect('?car='.$cid);}
+            if($dup->fetchColumn()){if($newKm>$oldKm)$db->prepare("UPDATE cars SET current_km=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")->execute([$newKm,$cid]);flash(t('act.odometer_same_today'),'info');redirect($back);}
             $db->beginTransaction();
             try{
                 $db->prepare("INSERT INTO odometer_readings(car_id,odometer,recorded_at,source,note) VALUES(?,?,?,?,?)")->execute([$cid,$newKm,date('Y-m-d H:i:s'),'manual','']);
                 $db->prepare("UPDATE cars SET current_km=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")->execute([$newKm,$cid]);
                 $db->commit();
             }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-            flash(t('act.odometer_recorded',['km'=>km($newKm)]));redirect('?car='.$cid);
+            flash(t('act.odometer_recorded',['km'=>km($newKm)]).($fromHome?' · '.(string)($carRow['reg_plate']?:$carRow['nickname']):''));redirect($back);
+        }
+        if($action==='quick_service'){
+            /* Pikakirjaus: yksi ulkopuolisen korjaamon kuitti lyhyellä lomakkeella. Rivit (työt, osat) voi lisätä jälkeenpäin muokkaamalla huoltoa. */
+            $cid=intpost('car_id');$carRow=getCar($db,$cid);if(!$carRow)throw new RuntimeException(t('act.err_car_not_found'));
+            $date=post('service_date');if($date===''||!validOptionalIsoDate($date))throw new RuntimeException(t('act.err_service_date_invalid'));
+            $odo=max(0,intpost('odometer'));if($odo>9999999)throw new RuntimeException(t('act.err_odometer_too_large'));
+            $type=validServiceType(post('service_type'));$title=post('title')?:serviceTypeLabel($type);$cost=floatpost('total_cost');if($cost!==null&&$cost<0)throw new RuntimeException(t('act.err_quick_cost_negative'));
+            $mid=$db->prepare("SELECT id FROM mechanics WHERE name=? ORDER BY active DESC,id LIMIT 1");$mid->execute([MECHANIC_OTHER]);$otherId=$mid->fetchColumn();
+            $snap=customerSnapshotForCar($db,$carRow);
+            $db->beginTransaction();
+            try{
+                $db->prepare("INSERT INTO services(car_id,service_date,odometer,title,service_type,workshop,total_cost,notes,labor_hours,labor_rate,labor_vat_rate,actual_work_seconds,mechanic_id,mechanic_name_snapshot,service_origin,customer_id,customer_name_snapshot,customer_address_snapshot,customer_email_snapshot,customer_phone_snapshot,customer_business_id_snapshot) VALUES(?,?,?,?,?,?,?,?,0,NULL,NULL,0,?,?,'external',?,?,?,?,?,?)")->execute([$cid,$date,$odo,$title,$type,post('workshop'),$cost,post('service_notes'),$otherId!==false?(int)$otherId:null,$otherId!==false?MECHANIC_OTHER:'',$snap['id'],$snap['name'],$snap['address'],$snap['email'],$snap['phone'],$snap['business_id']]);
+                if($odo>0)$db->prepare("UPDATE cars SET current_km=CASE WHEN CAST(current_km AS INTEGER) < CAST(? AS INTEGER) THEN CAST(? AS INTEGER) ELSE CAST(current_km AS INTEGER) END,updated_at=CURRENT_TIMESTAMP WHERE id=?")->execute([$odo,$odo,$cid]);
+                $db->commit();
+            }catch(Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+            flash(t('act.quick_saved',['car'=>(string)($carRow['reg_plate']?:$carRow['nickname']),'title'=>$title]));redirect('?car='.$cid.'#historia');
         }
         if($action==='add_old_odometer'){
             $cid=intpost('car_id');$carRow=getCar($db,$cid);if(!$carRow)throw new RuntimeException(t('act.err_car_not_found'));
@@ -562,11 +581,29 @@ if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')!=='login'){
             if(count($recipients)>5)throw new RuntimeException(t('mail.err_too_many_recipients'));
             foreach($recipients as $r)if(!mailValidAddress($r))throw new RuntimeException(t('mail.err_bad_recipient',['address'=>$r]));
             $subject=post('mail_subject');$body=(string)($_POST['mail_message']??'');if($subject==='')throw new RuntimeException(t('mail.err_no_subject'));if(mb_strlen($body)>5000)throw new RuntimeException(t('mail.err_message_long'));
-            $sheet=serviceMailContent($db,$sid,isset($_POST['mail_with_photos']));
-            $msg=['to'=>$recipients,'subject'=>$subject,'text'=>$body."\n\n".str_repeat('-',32)."\n".$sheet['text'],'html'=>'<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">'.nl2br(h($body)).'</div><br>'.$sheet['html'],'inline'=>$sheet['inline']];
+            $sheet=serviceMailContent($db,$sid);
+            $pdfData=servicePdf($db,$appNow,$sid,isset($_POST['mail_with_photos']));
+            $m=serviceWithDetails($db,$sid);$pdfName=reportPdfFileName('service',(string)($m['reg_plate']?:$m['nickname']),(string)$m['service_date']);
+            $msg=['to'=>$recipients,'subject'=>$subject,'text'=>$body."\n\n".str_repeat('-',32)."\n".$sheet['text'],'html'=>'<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">'.nl2br(h($body)).'</div><br>'.$sheet['html'],'attachments'=>[[$pdfName,'application/pdf',$pdfData]]];
             $shopMail=trim((string)($appNow['shop_email']??''));if(trim((string)($appNow['mail_reply_to']??''))===''&&mailValidAddress($shopMail))$msg['reply_to']=$shopMail;
             mailSend($appNow,$msg);
             flash(t('act.service_mailed',['to'=>implode(', ',$recipients)]));redirect('?car='.(int)$svcRow['car_id'].'#historia');
+        }
+        if($action==='send_status_email'){
+            $cid=intpost('car_id');$appNow=appSettings($db)+defaultAppSettings();
+            if(!mailConfigured($appNow))throw new RuntimeException(t('mail.err_not_configured'));
+            $carRow=getCar($db,$cid);if(!$carRow)throw new RuntimeException(t('print.err_car_not_found'));
+            $recipients=array_values(array_unique(array_filter(array_map('trim',preg_split('/[,;\s]+/',post('mail_to'))?:[]))));
+            if(!$recipients)throw new RuntimeException(t('mail.err_no_recipient'));
+            if(count($recipients)>5)throw new RuntimeException(t('mail.err_too_many_recipients'));
+            foreach($recipients as $r)if(!mailValidAddress($r))throw new RuntimeException(t('mail.err_bad_recipient',['address'=>$r]));
+            $subject=post('mail_subject');$body=(string)($_POST['mail_message']??'');if($subject==='')throw new RuntimeException(t('mail.err_no_subject'));if(mb_strlen($body)>5000)throw new RuntimeException(t('mail.err_message_long'));
+            $pdfData=statusPdf($db,$appNow,$cid,isset($_POST['mail_with_history']));
+            $pdfName=reportPdfFileName('status',(string)($carRow['reg_plate']?:$carRow['nickname']),date('Y-m-d'));
+            $msg=['to'=>$recipients,'subject'=>$subject,'text'=>$body,'html'=>'<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5">'.nl2br(h($body)).'</div>','attachments'=>[[$pdfName,'application/pdf',$pdfData]]];
+            $shopMail=trim((string)($appNow['shop_email']??''));if(trim((string)($appNow['mail_reply_to']??''))===''&&mailValidAddress($shopMail))$msg['reply_to']=$shopMail;
+            mailSend($appNow,$msg);
+            flash(t('act.status_mailed',['to'=>implode(', ',$recipients)]));redirect('?car='.$cid.'#huoltotilanne');
         }
         if($action==='snooze_backup_reminder'){
             appSet($db,'backup_reminder_snooze_until',date('Y-m-d',strtotime('+30 days')));
@@ -613,10 +650,11 @@ if($_SERVER['REQUEST_METHOD']==='POST' && ($_POST['action']??'')!=='login'){
         if($action==='restore_db'){
             if(mb_strtoupper(trim(post('restore_phrase')))!==mb_strtoupper(t('set.restore_word'))||empty($_POST['restore_check']))throw new RuntimeException(t('act.err_restore_not_confirmed'));
             if(empty($_FILES['restore_file']['tmp_name'])||($_FILES['restore_file']['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)throw new RuntimeException(t('act.err_restore_file_required'));
+            if(backupIsImagesZip((string)$_FILES['restore_file']['tmp_name'])){flash(backupRestoreImages((string)$_FILES['restore_file']['tmp_name']));redirect('?view=settings');}
             $message=backupRestore($db,(string)$_FILES['restore_file']['tmp_name']);
             authForget();flash(t('act.restore_done',['message'=>$message]),'warn');redirect('?');
         }
-    } catch(Throwable $e){ if(isset($db)&&$db instanceof PDO&&$db->inTransaction())$db->rollBack(); flash($e->getMessage(),'error');if(post('return')==='inventory')redirect('?view=inventory');$errInvoice=intpost('invoice_id');if($errInvoice>0&&in_array($action,['update_invoice','send_invoice_email','update_invoice_status','delete_invoice'],true))redirect('?invoice='.$errInvoice);$cid=intpost('car_id');redirect($cid?'?car='.$cid:($action==='clear_inventory_history'?'?view=inventory&stock_page=1#varastotapahtumat':(in_array($action,['restore_db','save_app_settings'],true)?'?view=settings':(in_array($action,['save_mail_settings','send_test_mail'],true)?'?view=settings#sahkoposti':'?')))); }
+    } catch(Throwable $e){ if(isset($db)&&$db instanceof PDO&&$db->inTransaction())$db->rollBack(); flash($e->getMessage(),'error');if(post('return')==='inventory')redirect('?view=inventory');if(post('return')==='home'||$action==='quick_service')redirect('?'.($action==='quick_service'?'#pikakirjaus':''));$errInvoice=intpost('invoice_id');if($errInvoice>0&&in_array($action,['update_invoice','send_invoice_email','update_invoice_status','delete_invoice'],true))redirect('?invoice='.$errInvoice);$cid=intpost('car_id');redirect($cid?'?car='.$cid:($action==='clear_inventory_history'?'?view=inventory&stock_page=1#varastotapahtumat':(in_array($action,['restore_db','save_app_settings'],true)?'?view=settings':(in_array($action,['save_mail_settings','send_test_mail'],true)?'?view=settings#sahkoposti':'?')))); }
 }
 
 /* ------------------------------ Excel-vienti ------------------------------ */

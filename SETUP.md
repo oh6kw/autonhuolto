@@ -41,12 +41,14 @@ autonhuolto/
 ├── index.php            Pääohjain: asetukset, istunto, tietokannan avaus, kuvien tarjoilu, sivun datan haku ja näkymän valinta. Ei omia funktioita (paitsi authHttps)
 ├── app/
 │   ├── helpers.php      Yleiset apufunktiot: lomakkeen luku, muotoilu, päivämäärät, hinnat ja ALV (ei tietokantaa)
-│   ├── db.php           Tietokanta: tiedoston valinta, lukko, yhteys, skeema (versio 16), alustus ja sovellusasetukset
+│   ├── db.php           Tietokanta: tiedoston valinta, lukko, yhteys, skeema (versio 17), alustus ja sovellusasetukset
 │   ├── vocab.php        Tietokannan kielineutraalit koodit (toimenpiteet, yksiköt, laskun tilat, huoltotyypit, ryhmät, vakiokohteet) ja niiden näyttönimet kielitiedostosta
-│   ├── migrate.php      Tietokannan päivitys skeemasta 12 → 13 → 14 → 15 → 16 (ottaa turvakopion ensin)
+│   ├── migrate.php      Tietokannan päivitys skeemasta 12 → 13 → 14 → 15 → 16 → 17 (ottaa turvakopion ensin)
 │   ├── auth.php         Käyttäjät ja kirjautuminen: salasanat, istunto, roolit ja oikeudet, käyttäjähallinta, tapahtumaloki
-│   ├── exports.php      Excel-viennit (.xlsx): auton, kaikkien autojen ja varaston vienti
+│   ├── xlsx.php         Excel-tiedoston rakennus ilman kirjastoja: tyylit ja värit, päivämäärä- ja lukusolut, summarivit, tulostusasetukset, logo
+│   ├── exports.php      Excel-viennit (.xlsx): auton, kaikkien autojen, laskujen ja varaston vienti (sisältö; muotoilu on xlsx.php:ssä)
 │   ├── cars.php         Auton tiedot: haku, vuosikulut, kilometrihistoria ja -aikajana, ajomääräarvio, tietojen tarkistus
+│   ├── due.php          Pääsivun Ajankohtaiset huollot -kortin laskenta (myöhässä olevat ja rajan sisällä erääntyvät huollot ja katsastukset)
 │   ├── maintenance.php  Huolto-ohjelma: huoltotyypit ja kohteet, huoltovälit, huoltotilanne, ennusteet, huoltorivien tekstit ja mekaanikot
 │   ├── invoices.php     Laskut: laskunumerointi, jaksoyhteenveto, sallitut tilat ja poistotarkistus
 │   ├── inventory.php    Varaosat ja varasto: yhteensopivuudet, saldot, varastotapahtumat ja huoltojen varastokäyttö
@@ -54,6 +56,7 @@ autonhuolto/
 │   ├── images.php       Huoltokuvat ja logo: tiedostopolut, pienennetyt versiot (EXIF-suunta), tallennus ja poisto sekä favicon logosta
 │   ├── mail.php         Sähköposti: viestin rakennus (MIME, PDF-liite), oma SMTP-asiakas ja PHP mail()
 │   ├── pdf.php          Laskun PDF-tiedosto (oma PDF-kirjoitin, ei kirjastoja)
+│   ├── reportpdf.php    Huoltosivun ja huoltotilanteen PDF
 │   ├── search.php       Yleishaku (autot, asiakkaat, laskut, huollot, varaosat)
 │   ├── edits.php        Lomakkeiden muokkausristiriidat: allekirjoitettu tilannekuva ja ristiriitojen tunnistus
 │   ├── backup.php       Varmuuskopiot (lataus) ja palautus (SQLite / täysi ZIP)
@@ -71,6 +74,7 @@ autonhuolto/
 │   ├── invoice_edit.php Luonnoslaskun muokkauslomake ja lukitun laskun palautus luonnokseksi (ladataan invoice.php:stä)
 │   ├── invoice_mail.php Laskun sähköpostilähetys (ladataan invoice.php:stä)
 │   ├── service_mail.php Huoltosivun sähköpostilähetys (ladataan car.php:n huoltohistoriasta)
+│   ├── status_mail.php  Huoltotilanteen sähköpostilähetys (ladataan car.php:stä)
 │   ├── search.php       Hakutulokset (?view=search)
 │   ├── inventory.php    Varaosavarasto ja varastotapahtumat (?view=inventory)
 │   ├── settings.php     Asetukset: käyttäjät, ulkoasu, mekaanikot, huoltokohteet, backup (?view=settings)
@@ -108,11 +112,13 @@ autonhuolto/
 | `app/i18n.php` | Kielituki: `t('avain')` hakee tekstin kielitiedostoista (`lang/<kieli>/*.php`), `i18nLang()` kertoo käytössä olevan kielen. Puuttuva käännös haetaan suomesta. Selainpuolen tekstit (`js.*`) välitetään sivulle `i18nJsPayload()`-funktiolla ja luetaan `assets/app.js`:ssä funktiolla `tt()`. |
 | `lang/<kieli>/*.php` | Kielitiedostot (`lang/fi/` suomi, `lang/sv/` ruotsi). Suomenkieliset tekstit: yksi tiedosto kutakin ohjelman osaa kohti (esim. `car.php`, `settings.php`, `print.php`, `js.php`). Kukin tiedosto palauttaa taulukon `'alue.avain' => 'Teksti'`. Tekstin muuttujat ovat muotoa `{nimi}`. |
 | `app/vocab.php` | Kielineutraalit koodit: tietokantaan tallennetaan koodit (`replaced`, `pcs`, `paid`, `@initial_balance` …) ja ne näytetään kielitiedoston `vocab.*`-teksteinä (`vocabLabel()`, `unitLabel()`, `actionLabel()`, `noteLabel()`). Käyttäjän itse kirjoittamat tekstit säilyvät sellaisinaan. |
-| `app/migrate.php` | `migrateSchema12To13()` muuntaa skeeman 12 tekstiarvot koodeiksi, `migrateSchema13To14()` lisää laskuille viitenumeron, lisätiedon ja sähköpostin lähetystiedot ja `migrateSchema14To15()` poistaa auton vanhat omistaja- ja asiakaskentät (ennen poistoa omistajatekstillä varustetut, asiakkaaseen kytkemättömät autot muutetaan asiakasrekisterin asiakkaiksi) sekä vanhat käyttämättömät asetusavaimet ja `migrateSchema15To16()` luo profiilit (yrityksen tiedot, logo, laskutus- ja sähköpostiasetukset siirretään ensimmäiseen profiiliin "Profiili A" ja vanhat laskut liitetään siihen); ottavat ensin turvakopion (`.pre-migration-…`) ja peruvat muutokset virheessä. Ajetaan automaattisesti, kun ohjelma avaa skeemaversion 12 kannan. |
+| `app/migrate.php` | `migrateSchema12To13()` muuntaa skeeman 12 tekstiarvot koodeiksi, `migrateSchema13To14()` lisää laskuille viitenumeron, lisätiedon ja sähköpostin lähetystiedot ja `migrateSchema14To15()` poistaa auton vanhat omistaja- ja asiakaskentät (ennen poistoa omistajatekstillä varustetut, asiakkaaseen kytkemättömät autot muutetaan asiakasrekisterin asiakkaiksi) sekä vanhat käyttämättömät asetusavaimet `migrateSchema16To17()` lisää autolle katsastuksen määräpäivän ja asetuksen `due_days` ja `migrateSchema15To16()` luo profiilit (yrityksen tiedot, logo, laskutus- ja sähköpostiasetukset siirretään ensimmäiseen profiiliin "Profiili A" ja vanhat laskut liitetään siihen); ottavat ensin turvakopion (`.pre-migration-…`) ja peruvat muutokset virheessä. Ajetaan automaattisesti, kun ohjelma avaa skeemaversion 12 kannan. |
 | `app/helpers.php` | Pieniä, yleisiä apufunktioita: `post()`, `intpost()`, `floatpost()` (lomakkeen luku), `h()` (HTML-escape), `money()`, `km()`, `fiDate()`, `addMonths()`, `priceNetFromInput()` ym. Ei tietokantaa, joten näitä voi kutsua mistä tahansa. |
 | `app/db.php` | Tietokannan tiedosto (`autohuolto.sqlite3`), käyttölukko, yhteys ja versiotarkistus, koko skeema (`currentDatabaseSql()`), uuden kannan alustus ja sovellusasetusten luku/kirjoitus (`appSettings()`, `appSet()`) sekä profiilit (`profilesList()`, `activeProfileId()`, `createProfile()`). Ei migraatioita: ne ovat tiedostossa `app/migrate.php`. `db.php` hyväksyy skeemaversiot 12, 13, 14 ja 15 ja `migrate.php` päivittää ne automaattisesti versioon 16 (turvakopio `.pre-migration-…` otetaan ensin). |
 | `app/auth.php` | Kaikki käyttäjiin liittyvä: salasanan tarkistus ja tiivisteet, kirjautumisen epäonnistumisten rajoitus, istunto (`authCurrent()`), käyttäjähallinnan lomakkeiden käsittely (`authHandlePost()`), roolit (admin / muokkaaja / katselija), `canAction()` ja katselijan lomakkeiden suodatus (`authFilterHtml()`), tapahtumaloki (`authAudit()`) ja ensimmäisen käyttäjän luonti (`authBootstrap()`). |
-| `app/exports.php` | Excel-tiedoston rakennus (`outputXlsx()`, ilman ulkoisia kirjastoja) sekä yhden auton (`exportCarXlsx()`), kaikkien autojen (`exportAllCarsXlsx()`) ja varaston (`exportInventoryXlsx()`) vienti. Tulostuspohjaiset PDF-näkymät ovat `app/printing.php`:ssa. |
+| `app/xlsx.php` | Oma xlsx-kirjoitin (`outputXlsx()`, `xlsxTable()`, tyylirekisteri `xlsxReg()`): vaaleat värit, päivämäärä- ja lukusolut, SUM-kaavat, tulostusasetukset ja logo. Ei ulkoisia kirjastoja. |
+| `app/due.php` | `dueSoonRows()`: kokoaa kaikkien autojen myöhässä olevat ja rajan (`due_days`, oletus 30 pv) sisällä erääntyvät huollot ja katsastukset pääsivun kortille; käyttää `calculateMaintenanceStatus()`-laskentaa. |
+| `app/exports.php` | Excel-viennin sisältö: Yhteenveto-välilehti ja taulukot sekä yhden auton (`exportCarXlsx()`), kaikkien autojen (`exportAllCarsXlsx()`) ja varaston (`exportInventoryXlsx()`) vienti. Tulostuspohjaiset PDF-näkymät ovat `app/printing.php`:ssa. |
 | `app/cars.php` | Auton ja sen mittarilukemien funktiot: `getCar()`, `getAnnualCosts()`, `kilometerHistoryEntries()`, `odometerTimelinePoints()`, `drivingRateEstimate()` (ajomäärä/vuosi), `recalculateCurrentKm()` ja `dataCheckIssues()` (tietojen tarkistuslista). |
 | `app/maintenance.php` | Huolto-ohjelma: huoltotyypit ja toimenpidelajit, huoltokohteet (`allItems()`, `itemMap()`), hihnatarkastukset, huoltorivien tekstit ja hinnat, huoltovälien seuranta (`intervalStartKeys()`, `attachServiceIntervals()`), huoltotilanne (`calculateMaintenanceStatus()`) ja erääntymisennusteet (`forecastForDue()`, `dueInfo()`). |
 | `app/invoices.php` | `nextInvoiceNumber()`, `invoicePeriodSummary()` (kuukausi-/vuosiyhteenveto), `invoiceAllowedStatuses()`, `invoiceCanDelete()`, viitenumero ja pankkiviivakoodi (`invoiceRef()`, `code128cBars()`). Laskun luonti, muokkaus, sähköpostitus ja tilan muutos tehdään `app/actions.php`:ssa. |
@@ -132,7 +138,7 @@ autonhuolto/
 ### Lataus- ja suoritusjärjestys (tärkeä kehittäjälle)
 
 1. `index.php` alkaa: ympäristötarkistus → istunto ja suojaotsikot → vakiot (mm. `DB_FILE`, `APP_DIR`).
-2. Heti vakioiden jälkeen ladataan **`app/i18n.php` → `app/vocab.php` → `app/helpers.php` → `db.php` → `migrate.php` → `auth.php` → `exports.php` → `cars.php` → `maintenance.php` → `invoices.php` → `search.php` → `mail.php` → `pdf.php` → `inventory.php` → `customers.php` → `images.php` → `edits.php`**. Näiden funktioita käytetään kaikkialla (auth jo tietokannan avauksessa: `authBootstrap()`), joten ne ladataan ensimmäisinä. Ne sisältävät vain funktioita ja vakioita eivätkä suorita mitään latautuessaan.
+2. Heti vakioiden jälkeen ladataan **`app/i18n.php` → `app/vocab.php` → `app/helpers.php` → `db.php` → `migrate.php` → `auth.php` → `xlsx.php` → `exports.php` → `cars.php` → `maintenance.php` → `due.php` → `invoices.php` → `search.php` → `mail.php` → `pdf.php` → `inventory.php` → `customers.php` → `images.php` → `edits.php`**. Näiden funktioita käytetään kaikkialla (auth jo tietokannan avauksessa: `authBootstrap()`), joten ne ladataan ensimmäisinä. Ne sisältävät vain funktioita ja vakioita eivätkä suorita mitään latautuessaan.
 3. Tietokanta avataan: `dbAcquireLock()` → `dbConnect()` → `authBootstrap()` → asetukset.
 4. `index.php` lataa tiedostot tässä järjestyksessä: **`app/backup.php` → `app/printing.php` → `app/actions.php`**.
 5. Kieli (`i18nLang()`) asetetaan heti, kun asetukset on luettu: kirjautuneella käyttäjällä oma kieli (`user_lang_<id>`), muuten järjestelmän oletuskieli (`language`); kirjautumattomalla `?lang=`-valinta tai asennuksessa selaimen kieli. Sitä ennen käytetään suomea.
@@ -288,11 +294,13 @@ Yläpalkin valikosta pääsee näihin sivuihin: **Autot** (etusivu), **Kaikki hu
 
 ### 4.3 Auton lisääminen ja kilometrit
 
+Pääsivun auton kortissa on pieni **mittarilukeman pikapäivityslomake** (rekisterinumero näkyy lomakkeen otsikossa, joten lukema ei mene väärälle autolle). Pienempää lukemaa kuin nykyinen ei hyväksytä, ja pikalomake hylkää yli 10 000 km:n hypyn kirjoitusvirheen varalta; silloin päivitä lukema auton omalta sivulta.
+
 Auton sivu on jaettu välilehtiin, jotta se ei ole liian pitkä: **Yleiskatsaus** (kilometrit ja huoltotilanne), **Kirjaa huolto**, **Huoltohistoria**, **Huolto-ohjelma**, **Varaosat**, **Asiakas** ja **Auton tiedot**. Välilehtipalkki pysyy näkyvissä vieritettäessä. Mikä tahansa linkki muotoa `?car=N#historia` avaa suoraan oikean välilehden.
 
 1. Etusivulla **＋ Lisää auto**: täytä rekisterinumero, merkki, malli ja vuosimalli sekä nykyinen mittarilukema.
 2. Auton sivulla **Päivitä km** kirjaa uusi mittarilukema aina kun tiedät sen. Jos löydät vanhan lukeman (esim. valokuvasta tai paperista), käytä **＋ Lisää vanha mittarilukema**: anna päivä ja lukema, jolloin se tallentuu historiaan omalle päivälleen eikä muuta nykyistä lukemaa. Lukeman pitää sopia ympäröiviin lukemiin ja huoltoihin. Ohjelma pitää kilometrihistoriaa ja laskee sen perusteella ajomäärän vuodessa, jota se käyttää huoltoennusteissa.
-3. **Auton tiedot** -osiossa voi muokata auton tietoja, öljymääriä ja varoitusrajaa ("Ennakkovaroitus": kuinka monta kilometriä ennen eräpäivää huomautus tulee näkyviin).
+3. **Auton tiedot** -osiossa voi muokata auton tietoja, öljymääriä ja varoitusrajaa ("Ennakkovaroitus": kuinka monta kilometriä ennen eräpäivää huomautus tulee näkyviin). **Katsastus** on huolto-ohjelman kohde: seuraava päivä lasketaan viimeisimmästä huollosta, jossa Katsastus-kohta on rastitettu, ja kohteen kk-välistä (vaihda Huolto-ohjelma-välilehdellä, jos auton katsastusväli ei ole 12 kk).
 
 ### 4.4 Huollon kirjaaminen
 
@@ -336,15 +344,27 @@ Huollosta voi muodostaa laskun (**🧾 Muodosta lasku**). Laskut numeroidaan aut
 
 Testiviesti-painike (Asetukset → Sähköposti) kertoo heti, toimiiko lähetys.
 
-**Huoltosivu sähköpostilla.** Jokaisen huollon kohdalla autosivun Huoltohistoriassa on **✉ Lähetä huoltosivu sähköpostilla**. Viestin perään liitetään huoltosivu (tehdyt työt, osat, vaihtovälit, työaika, mekaanikko ja huomautukset), jotta asiakas näkee tarkasti, mitä tehtiin. Vastaanottajaksi ehdotetaan huollon asiakaskopion sähköpostia; otsikko ja viesti ovat muokattavissa. Hintoja ei lähetetä. Huoltokuvat voi liittää viestiin (upotettuina kuvina, yhteensä noin 6 Mt asti). Vaatii samat sähköpostiasetukset kuin laskun lähetys.
+**Huoltosivu sähköpostilla.** Jokaisen huollon kohdalla autosivun Huoltohistoriassa on **✉ Lähetä huoltosivu sähköpostilla**. Viestin tekstin perään tulee huoltosivu, ja liitteeksi tehdään PDF (tehdyt työt, osat, vaihtovälit, työaika, mekaanikko, huomautukset ja halutessa huoltokuvat). Vastaanottajaksi ehdotetaan huollon asiakaskopion sähköpostia; otsikko ja viesti ovat muokattavissa. Hintoja ei lähetetä. Vaatii samat sähköpostiasetukset kuin laskun lähetys.
+
+**Huoltotilanne sähköpostilla.** Auton sivun huoltotilanteessa **✉ Lähetä huoltotilanne sähköpostilla** lähettää huoltotilanteen ja ennusteen PDF-liitteenä auton nykyisen asiakkaan sähköpostiin (muokattavissa). Valintaruudulla mukaan tulee tiivis huoltohistoria. Huomaa, että historiassa näkyvät kaikki auton huollot, myös mahdollisen aiemman omistajan ajalta.
+
+**Lataa PDF.** Saman huoltosivun ja huoltotilanteen voi ladata PDF-tiedostona ilman sähköpostia. Kuvien pienentäminen käyttää PHP:n GD-laajennusta; ilman sitä mukaan tulevat vain JPEG-kuvat sellaisinaan.
 
 **Haku.** Valikon hakukenttä hakee autoista, asiakkaista, laskuista, huolloista ja varaosista (vähintään kaksi merkkiä).
 
 **Varmuuskopiomuistutus.** Ylläpitäjälle näytetään ilmoitus, kun viimeisimmästä varmuuskopiosta on yli 30 päivää. Ilmoituksen saa pois kuukaudeksi ruksilla tai ottamalla varmuuskopion.
 
+### 4.8b Ajankohtaiset huollot, pikakirjaus ja kulut
+
+- **Ajankohtaiset huollot** (pääsivun yläosa) kokoaa kaikkien autojen myöhässä olevat sekä seuraavan 30 päivän aikana erääntyvät huollot ja katsastukset, jotta niitä ei tarvitse etsiä auto kerrallaan. Rajan (oletus 30 päivää) voi muuttaa kohdassa Asetukset → Yleiset. Kun mitään ei ole ajankohtaista, kortti näyttää vain rivin "Ei ajankohtaisia huoltoja".
+- **Pikakirjaus** on lyhyt lomake yhden ulkopuolisen korjaamon kuitin kirjaamiseen: auto, päivä, mittarilukema, tyyppi, korjaamo, otsikko, summa ja muistiinpano. Työrivit ja osat voi lisätä jälkikäteen avaamalla huollon muokattavaksi.
+- **Kulut** (auton Yleiskatsaus-välilehti): kulut yhteensä, viimeiset 12 kk, keskimäärin vuodessa ja per ajettu km sekä jakauma tapahtumatyypeittäin. Mukana ovat vain huollot, joille on kirjattu summa.
+
 ### 4.9 Tulosteet ja Excel
 
-Auton sivulta ja Varasto-sivulta löytyvät 🖨-napit (huoltotilanne, koko huoltohistoria, historia kuvilla, yksittäinen huoltosivu, laskut ja varaston listat). Tulosteet avautuvat selaimen tulostusnäkymään, josta ne voi tallentaa PDF:ksi. **📊 Excel** vie auton tai varaston tiedot `.xlsx`-tiedostoon.
+Auton sivulta ja Varasto-sivulta löytyvät 🖨-napit (huoltotilanne, koko huoltohistoria, historia kuvilla, yksittäinen huoltosivu, laskut ja varaston listat). Tulosteet avautuvat selaimen tulostusnäkymään, josta ne voi tallentaa PDF:ksi. **📊 Excel** vie auton tai varaston tiedot `.xlsx`-tiedostoon. Tiedosto on muotoiltu valmiiksi: vaaleat värit, aidot päivämäärä- ja lukusolut, summarivit, suodatin ja tulostusasetukset (vaaka, sovitus leveyteen). Ensimmäinen välilehti **Yhteenveto** kokoaa auton tiedot, tunnusluvut (kulut, €/km), huolto-ohjelman tilat ja katsastuksen; otsikossa on aktiivisen profiilin nimi ja logo (JPEG/PNG).
+
+**Tiivis historia** on yhden rivin luettelo jokaisesta huollosta (päivä, mittari, tapahtuma, tehdyt työt). Tarkassa historiassa ovat lisäksi huomautukset, osanumerot, hinnat ja toteutuneet välit. Jos tuloste ei osu paperille, tarkista tulostusikkunan **Lisää asetuksia → Reunukset: Oletus** (selain muistaa edellisen valinnan).
 
 ### 4.10 Asetukset
 
@@ -372,6 +392,8 @@ Auton sivulta ja Varasto-sivulta löytyvät 🖨-napit (huoltotilanne, koko huol
 | Tyyppi | Sisältää | Käyttö |
 |---|---|---|
 | **⬇ SQLite** | Vain tietokanta: käyttäjät, salasanatiivisteet, roolit, huollot, laskut, varasto, asetukset | Pieni ja nopea. Ota säännöllisesti, ainakin ennen jokaista päivitystä |
+| **⬇ Kevyt ZIP (ei kuvia)** | Tietokanta ja ohjelmatiedostot, ei kuvia | Pieni, sopii säännölliseen varmuuskopioon. Palautus säilyttää palvelimen kuvat |
+| **⬇ Vain kuvat (ZIP)** | Kuvat ja logot erillisenä pakettina | Ota silloin tällöin; kuvat muuttuvat harvoin. Palautus lisää puuttuvat kuvat eikä koske tietokantaan |
 | **⬇ Täysi ZIP + kuvat** | Tietokanta, ohjelmatiedostot ja kuvat | Siirto toiselle palvelimelle ja viikoittainen kokovarmuuskopio |
 
 Molemmat otetaan kohdasta **Asetukset → Turva → Backup & Restore**. Tiedoston nimessä on ohjelman versio ja päivämäärä, esimerkiksi `autohuolto-db-backup-v1.0.0-2026-10-09.sqlite3`.
@@ -383,6 +405,8 @@ Täyteen ZIP:iin tulevat vain ohjelman omat tiedostot: `index.php`, `app/`, `ass
 Asetukset → Turva → **⚠ Palauta varmuuskopio**: valitse tiedosto, kirjoita `PALAUTA` ja vahvista.
 
 - **SQLite-tiedosto** korvaa koko tietokannan. Käyttäjät, salasanat, roolit ja oikeudet tulevat varmuuskopiosta, joten vanhan varmuuskopion salasanat ovat voimassa palautuksen jälkeen. Ohjelmatiedostoihin ja kuviin ei kosketa.
+- **Kevyt ZIP** palauttaa tietokannan ja ohjelman omat tiedostot mutta jättää palvelimen kuvat rauhaan (ei poista mitään). Kuvalinkit hyväksytään, kun kuvat ovat jo palvelimella; muuten palautus keskeytyy ja pyytää palauttamaan ensin kuvat-ZIP:n. Sama koskee täyttä ZIP:tä, jonka `kuvat/`-kansio on poistettu käsin.
+- **Kuvat-ZIP** lisää puuttuvat kuvat ja korvaa samannimiset; se ei muuta tietokantaa eikä ohjelmaa eikä poista mitään.
 - **Täysi ZIP** palauttaa tietokannan lisäksi ohjelman omat tiedostot ja kuvat. Palautus ei ole täysin peilikuva varmuuskopiosta: se kirjoittaa vain ohjelman omat tiedostot (`index.php`, `CHANGELOG.md`, `SETUP.md`, `BACKUP.md`, `app/`, `assets/`, `views/`, `kuvat/`) eikä poista tai ylikirjoita muita kansion tiedostoja. Kansioon `kuvat/` palautetaan vain kuvia (`.jpg`, `.jpeg`, `.png`, `.webp`) ja suojaava `index.html`.
 - Ennen palautusta ohjelma ottaa turvakopion nykyisestä tilanteesta (`.pre-restore-...`) ja päättää kaikki kirjautumisistunnot. Kirjaudu uudelleen palautuksen jälkeen. Yli 30 päivää vanhat turvakopiot siivotaan automaattisesti.
 - Jos ZIP on vanhempaa ohjelmaversiota kuin käytössä oleva, ohjelma keskeyttää palautuksen, ellet erikseen salli palautusta vanhempaan versioon. Vanhempi ohjelma palaisi muuten käyttöön.
@@ -422,7 +446,7 @@ Käytä `.backup`-komentoa, älä tavallista tiedoston kopiointia, koska tietoka
 4. Varmista oikeudet: `sudo chown -R www-data:www-data kansio` ja `sudo find kansio -type f -exec chmod 644 {} \;` (tietokanta pysyy 600).
 5. Avaa ohjelma ja tarkista versionumero sivun alatunnisteesta. Lue muutokset tiedostosta `CHANGELOG.md`.
 
-Tietokannan skeemaversio on 16. Skeemaversion 12, 13, 14 ja 15 kanta (versiot 1.0.x–1.2.10) päivitetään automaattisesti ensimmäisellä avauksella: ohjelma ottaa ensin turvakopion (`.pre-migration-<vanha>-to-<uusi>-<aika>.sqlite3` tietokannan viereen) ja jos päivitys epäonnistuu, kantaan ei jää muutoksia. Ota silti aina oma varmuuskopio ennen päivitystä. Muun skeemaversion kanta hylätään selkeällä virheilmoituksella. Päivityksen jälkeen kantaa ei voi käyttää vanhalla ohjelmaversiolla; jos joudut palaamaan, palauta ennen päivitystä ottamasi varmuuskopio.
+Tietokannan skeemaversio on 17. Skeemaversion 12, 13, 14, 15 ja 16 kanta (versiot 1.0.x–1.2.13) päivitetään automaattisesti ensimmäisellä avauksella: ohjelma ottaa ensin turvakopion (`.pre-migration-<vanha>-to-<uusi>-<aika>.sqlite3` tietokannan viereen) ja jos päivitys epäonnistuu, kantaan ei jää muutoksia. Ota silti aina oma varmuuskopio ennen päivitystä. Muun skeemaversion kanta hylätään selkeällä virheilmoituksella. Päivityksen jälkeen kantaa ei voi käyttää vanhalla ohjelmaversiolla; jos joudut palaamaan, palauta ennen päivitystä ottamasi varmuuskopio.
 
 ---
 

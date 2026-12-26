@@ -26,7 +26,7 @@ $rowHtml=function(string $i,array $l) use ($unitOpts,$app): string {
 <h3 class="set-h"><?=t('invoice.customer')?></h3>
 <div class="grid grid4"><div><label for="ie_cn"><?=t('invoice.edit_customer_name')?></label><input id="ie_cn" name="customer_name" value="<?=h($invoice['customer_name'])?>" maxlength="200"></div><div><label for="ie_ca"><?=t('invoice.edit_customer_address')?></label><textarea id="ie_ca" name="customer_address" rows="3"><?=h($invoice['customer_address'])?></textarea></div><div><label for="ie_ce"><?=t('invoice.edit_customer_email')?></label><input id="ie_ce" type="email" name="customer_email" value="<?=h($invoice['customer_email'])?>" maxlength="254"></div><div><label for="ie_cb"><?=t('invoice.edit_customer_business_id')?></label><input id="ie_cb" name="customer_business_id" value="<?=h($invoice['customer_business_id'])?>" maxlength="40"></div></div>
 <h3 class="set-h"><?=t('invoice.edit_lines')?></h3>
-<div class="tablewrap"><table class="inv-edit-table"><thead><tr><th><?=t('invoice.col_description')?></th><th><?=t('invoice.col_qty')?></th><th><?=t('invoice.edit_unit')?></th><th><?=t('invoice.col_unit_price_vat0')?></th><th><?=t('invoice.col_vat')?></th><th></th></tr></thead><tbody id="invEditRows">
+<div class="tablewrap"><table class="stack-table inv-edit-table"><thead><tr><th><?=t('invoice.col_description')?></th><th><?=t('invoice.col_qty')?></th><th><?=t('invoice.edit_unit')?></th><th><?=t('invoice.col_unit_price_vat0')?></th><th><?=t('invoice.col_vat')?></th><th></th></tr></thead><tbody id="invEditRows">
 <?php $ri=0;foreach($invoiceLines as $l){echo $rowHtml((string)$ri,$l);$ri++;}for($k=0;$k<2;$k++){echo $rowHtml((string)$ri,[]);$ri++;}?>
 </tbody></table></div>
 <template id="invRowTpl"><?=$rowHtml('__I__',[])?></template>

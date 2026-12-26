@@ -214,3 +214,59 @@ section[id],details[id]{scroll-margin-top:62px}
 .invoice-unlock{margin:10px 0}.invoice-unlock .form-actions{align-items:center}
 /* 1.2.5: taulukkojen valintaruudut pysyvät ruudun kokoisina myös mobiilin korttinäkymässä */
 td input[type=checkbox],td input[type=radio]{width:24px!important;height:24px!important;min-width:0!important;min-height:0!important;padding:0;flex:none}
+
+.carcard .carlink{display:block;color:inherit}
+.carcard .quickkm{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+.quickkm-row{display:flex;gap:8px;margin-top:4px}.quickkm-row input{min-width:0;flex:1}
+.txt-bad{color:var(--bad)}.txt-warn{color:var(--warn)}
+.due-card .due-line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.due-card.due-empty{padding-top:12px;padding-bottom:12px}
+.due-table{width:100%;border-collapse:collapse}.due-table th{text-align:left;font-size:12px;color:var(--muted);padding:6px 8px}.due-table td{padding:8px;border-top:1px solid var(--line)}
+.costgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:8px}.costgrid>div{display:flex;flex-direction:column;gap:2px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.costgrid strong{font-size:18px}
+.due-more{margin-top:10px}
+
+/* 1.3.1: ajankohtaiset rivi/auto */
+.due-cars{display:grid;gap:8px}
+.due-car{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 12px}
+.due-car summary{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;cursor:pointer;padding:11px 0;list-style:none}
+.due-car summary::-webkit-details-marker{display:none}
+.due-car summary .due-name::before{content:"▸ ";color:var(--muted)}
+.due-car[open] summary .due-name::before{content:"▾ "}
+.due-name{min-width:0}.due-badges{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.due-list{list-style:none;margin:0 0 10px;padding:0}
+.due-list li{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;padding:7px 0 7px 9px;border-top:1px solid var(--line)}
+.due-list li.is-over{box-shadow:inset 3px 0 0 var(--bad)}.due-list li.is-soon{box-shadow:inset 3px 0 0 var(--warn)}
+.due-car>.btn2{margin-bottom:12px}
+.quickkm summary,.hero-tools summary{display:inline-flex;list-style:none;cursor:pointer;font-size:14px}
+.quickkm summary::-webkit-details-marker,.hero-tools summary::-webkit-details-marker{display:none}
+.quickkm-form{margin-top:8px}
+.hero-tools[open] .form-actions{margin-top:10px}
+.svc-first{margin-bottom:10px}
+.svc-more summary{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;margin-bottom:4px}
+.navtoggle{display:none}
+@media(max-width:700px){
+ .has-js .navtoggle{display:inline-flex;margin-left:auto}
+ .has-js .topin{flex-wrap:wrap;min-height:56px;gap:8px;padding:6px 0}
+ .has-js .nav{display:none;width:100%;max-height:70vh;overflow:auto;padding-bottom:8px}
+ .has-js .top.nav-open .nav{display:flex}
+ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+ .svc-first{grid-template-columns:1fr 1fr}
+ .period-head{flex-wrap:nowrap;gap:6px}.period-head>div{min-width:0;flex:1}.period-head input{max-width:100%}
+ .stack-table,.stack-table tbody,.stack-table tr,.stack-table td{display:block;width:100%!important;min-width:0!important}
+ .stack-table{min-width:0!important}
+ .tablewrap:has(>.stack-table){overflow:visible;border:0}
+ .stack-table thead{display:none}
+ .stack-table tr{margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+ .stack-table td{border:0;padding:4px 0;text-align:left!important;white-space:normal}
+ .stack-table td[data-label]{display:grid;grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:8px;align-items:start}
+ .stack-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:11px;font-weight:850;padding-top:3px}
+ .stack-table td[data-label]>*{grid-column:2}
+ .service-status-table thead{display:block}.service-status-table thead tr{display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;background:none}.service-status-table thead th{display:block;padding:0;border:0}.service-status-table thead button{border:1px solid var(--line);border-radius:99px;padding:6px 10px}
+}
+.yearhead.costtype,.yearrow.costtype{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:700px){
+ .has-js .topin{flex-direction:row;align-items:center;justify-content:space-between}
+ .has-js .logo{min-width:0;flex:1}.has-js .navtoggle{flex:none}
+ .invoice-period-card{min-width:0;padding:12px}
+ *:has(>.invoice-period-card){grid-template-columns:minmax(0,1fr)!important}
+}

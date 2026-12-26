@@ -312,3 +312,35 @@ if(serviceForm&&!(serviceForm.querySelector('[name="service_id"]'))){
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
 })();
+
+/* puhelimen valikko, taulukoiden sarakeotsikot korttinäkymään, huoltolomakkeen lisätietojen tiivistelmä */
+(function(){
+  var t=document.getElementById('navToggle'),top=document.querySelector('.top');
+  if(t&&top){
+    document.documentElement.classList.add('has-js');
+    t.addEventListener('click',function(){var open=!top.classList.contains('nav-open');top.classList.toggle('nav-open',open);t.setAttribute('aria-expanded',open?'true':'false');window.dispatchEvent(new Event('resize'));});
+    window.dispatchEvent(new Event('resize'));
+  }
+  [].forEach.call(document.querySelectorAll('table.stack-table'),function(tb){
+    var label=function(){
+    var heads=[].map.call(tb.querySelectorAll('thead th'),function(th){return th.textContent.trim();});
+    [].forEach.call(tb.querySelectorAll('tbody tr'),function(tr){[].forEach.call(tr.children,function(td,i){if(!td.hasAttribute('data-label')&&td.colSpan===1&&heads[i])td.setAttribute('data-label',heads[i]);});});
+    };
+    label();if(window.MutationObserver&&tb.tBodies[0])new MutationObserver(label).observe(tb.tBodies[0],{childList:true});
+  });
+  var more=document.getElementById('svcMore'),sum=document.getElementById('svcMoreSummary');
+  if(more&&sum){
+    var render=function(){
+      var parts=[];
+      ['serviceType','serviceOrigin','workshopField','mechanicSelect'].forEach(function(id){
+        var e=document.getElementById(id);if(!e)return;
+        var v=e.tagName==='SELECT'?(e.value==='0'?'':(e.options[e.selectedIndex]||{}).text):e.value;
+        if(v)parts.push(v.trim());
+      });
+      sum.textContent=parts.join(' · ');
+    };
+    more.addEventListener('change',render);more.addEventListener('input',render);more.addEventListener('toggle',render);
+    render();setTimeout(render,300);
+  }
+})();
+
